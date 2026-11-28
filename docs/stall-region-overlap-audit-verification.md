@@ -16,7 +16,9 @@ The writer groups WorldGuard root markers and air pieces into logical stalls, ig
 
 Base: user fork `main`, `4d2b2a48c0088b980394e87b18da61a23750a086`. The current authoritative fork branch was fetched and clean before work; implementation is isolated in `codex/stall-region-overlap-audit`.
 
-Focused verification: Java 25 Gradle `test --tests net.badgersmc.em.infrastructure.listeners.StallRegionOverlapTest --tests net.badgersmc.em.infrastructure.commands.WebsiteSyncCommandRegistrationTest -PuseMavenLocal=true`, with LumaGuilds 3.0.39 artifact SHA-256 `2a9f73b976fabb516071a38a852531b0a9d361fa513280952434fa8988470e1b`: 9 tests, zero failures/errors/skips. Cases cover a tall lower volume reaching into the upper stall, disjoint stacked volumes, naming existing overlapping pairs, bounded legacy polygons, and command registration. `git diff --check` passed. The repository has no local EARS/state helper; requirements, tasks and this record are maintained manually.
+Focused verification: Java 25 Gradle `test --tests net.badgersmc.em.infrastructure.listeners.StallRegionOverlapTest --tests net.badgersmc.em.infrastructure.commands.WebsiteSyncCommandRegistrationTest -PuseMavenLocal=true`, with LumaGuilds 3.0.39 artifact SHA-256 `2a9f73b976fabb516071a38a852531b0a9d361fa513280952434fa8988470e1b`: 9 tests, zero failures/errors/skips. Cases cover a tall lower volume reaching into the upper stall, disjoint stacked volumes, naming existing overlapping pairs, bounded legacy polygons, and command registration.
+
+Final local verification: Java 22 Gradle `test detekt shadowJar -PuseMavenLocal=true`, with the same LumaGuilds artifact: 1,288 tests, zero failures/errors, 17 skips; Detekt passed; shaded JAR built. Local unmerged artifact `EnthusiaMarket-1.0.0.jar` SHA-256 `630427E92DCCE60EE6B7DCA3901FC4944DDD9719B1496C17DB283BFF911124B4`. `git diff --check` passed. The repository has no local EARS/state helper; requirements, tasks and this record are maintained manually.
 
 ## Outstanding live evidence
 

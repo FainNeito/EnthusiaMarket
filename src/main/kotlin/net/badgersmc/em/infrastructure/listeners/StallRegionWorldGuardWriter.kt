@@ -272,25 +272,37 @@ internal object StallRegionOverlap {
         for (firstIndex in ids.indices) {
             for (secondIndex in firstIndex + 1 until ids.size) {
                 val pair = ids[firstIndex] to ids[secondIndex]
-                var found = false
-                var needsReview = false
-                for (first in byStall.getValue(pair.first)) {
-                    for (second in byStall.getValue(pair.second)) {
-                        when (intersects(first, second, budget)) {
-                            true -> { found = true; break }
-                            null -> needsReview = true
-                            false -> Unit
-                        }
-                    }
-                    if (found) break
+                when (inspectPair(byStall.getValue(pair.first), byStall.getValue(pair.second), budget)) {
+                    PairAuditOutcome.OVERLAP -> overlaps += pair
+                    PairAuditOutcome.UNVERIFIED -> unverified += pair
+                    PairAuditOutcome.DISJOINT -> Unit
                 }
-                if (found) overlaps += pair else if (needsReview) unverified += pair
             }
         }
         return AuditReport(overlaps.toList(), unverified.toList())
     }
 
     private class AuditBudget(var remainingBlocks: Long)
+
+    private enum class PairAuditOutcome { OVERLAP, DISJOINT, UNVERIFIED }
+
+    private fun inspectPair(
+        firstRegions: List<ProtectedRegion>,
+        secondRegions: List<ProtectedRegion>,
+        budget: AuditBudget,
+    ): PairAuditOutcome {
+        var unverified = false
+        for (first in firstRegions) {
+            for (second in secondRegions) {
+                when (intersects(first, second, budget)) {
+                    true -> return PairAuditOutcome.OVERLAP
+                    null -> unverified = true
+                    false -> Unit
+                }
+            }
+        }
+        return if (unverified) PairAuditOutcome.UNVERIFIED else PairAuditOutcome.DISJOINT
+    }
 
     private fun intersects(first: ProtectedRegion, second: ProtectedRegion, budget: AuditBudget): Boolean? {
         val minX = maxOf(first.minimumPoint.x(), second.minimumPoint.x()); val maxX = minOf(first.maximumPoint.x(), second.maximumPoint.x())
