@@ -16,6 +16,6 @@ The writer scans the selected air blocks, filters out blocks contained by anothe
 
 Base: fork `main` `716561ba913506b0a4a3aa864cb6c4f0aa69847a`; implementation branch `codex/stall-auto-trim`.
 
-`compileKotlin -PuseMavenLocal=true` passed using the local Nexus build and LumaGuilds 3.0.39 jar at `EnthusiaMarket-merged-build-54a681b/libs/LumaGuilds-3.0.39.jar`. A first compile attempt omitted that jar and failed on unresolved LumaGuilds API symbols; the corrected invocation compiled successfully. `git diff --check` passed. No tests were added or run. Build deployment and native-client acceptance have not been performed.
+`compileKotlin -PuseMavenLocal=true` passed using the local Nexus build and LumaGuilds 3.0.39 jar at `EnthusiaMarket-merged-build-54a681b/libs/LumaGuilds-3.0.39.jar`. A first compile attempt omitted that jar and failed on unresolved LumaGuilds API symbols; the corrected invocation compiled successfully. Exact PR-head CI passed the full `test shadowJar jacocoTestReport recordTestArtifactDependencies` job, the security scan, and quality diagnostics; the specialized repository, MariaDB, companion-runtime, and artifact-manifest gates also passed. `git diff --check` passed. No tests were added. Build deployment and native-client acceptance have not been performed.
 
 No project-local EARS/state helper or SPEAR skill was found; requirements, tasks and this evidence record are maintained manually.
