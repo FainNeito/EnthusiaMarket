@@ -54,6 +54,13 @@ internal class StallRegionWorldGuardWriter(
         )
     }
 
+    fun auditOverlaps(): Pair<String, StallRegionOverlap.AuditReport?> {
+        val world = Bukkit.getWorld(config.market.world) ?: return "stall_region.world_missing" to null
+        val manager = WorldGuard.getInstance().platform.regionContainer.get(BukkitAdapter.adapt(world))
+            ?: return "stall_region.manager_missing" to null
+        return "" to StallRegionOverlap.audit(config.market.regionPrefix, config.market.parentRegion, manager.regions.values)
+    }
+
     /** Remove only a canonical stall root and its exact air-piece children. */
     fun delete(id: String, deleteMarketRecord: () -> StallRepository.DeleteResult): String {
         val world = Bukkit.getWorld(config.market.world) ?: return "stall_region.world_missing"
@@ -228,6 +235,11 @@ internal class StallRegionWorldGuardWriter(
 }
 
 internal object StallRegionOverlap {
+    data class AuditReport(
+        val overlaps: List<Pair<String, String>>,
+        val unverified: List<Pair<String, String>>,
+    )
+
     fun overlaps(
         editedStallId: String,
         prefix: String,
@@ -245,6 +257,58 @@ internal object StallRegionOverlap {
         return boxes.any { box -> occupied.any { region -> intersects(box, region) } }
     }
 
+    fun audit(prefix: String, parentRegionId: String, regions: Collection<ProtectedRegion>): AuditReport {
+        val stallPattern = Regex("${Regex.escape(prefix)}[0-9]+(?:__air_[0-9]+)?")
+        val matching = regions.filter { it.id != parentRegionId && stallPattern.matches(it.id) }
+        val rootsWithPieces = matching.filter { it.id.contains("__air_") }.map { it.id.substringBefore("__air_") }.toSet()
+        val byStall = matching.filter { region ->
+            val rootId = region.id.substringBefore("__air_")
+            region.id.contains("__air_") || rootId !in rootsWithPieces
+        }.groupBy { it.id.substringBefore("__air_") }.toSortedMap()
+        val ids = byStall.keys.toList()
+        val overlaps = sortedSetOf<Pair<String, String>>(compareBy({ it.first }, { it.second }))
+        val unverified = sortedSetOf<Pair<String, String>>(compareBy({ it.first }, { it.second }))
+        val budget = AuditBudget(MAX_AUDIT_BLOCKS)
+        for (firstIndex in ids.indices) {
+            for (secondIndex in firstIndex + 1 until ids.size) {
+                val pair = ids[firstIndex] to ids[secondIndex]
+                var found = false
+                var needsReview = false
+                for (first in byStall.getValue(pair.first)) {
+                    for (second in byStall.getValue(pair.second)) {
+                        when (intersects(first, second, budget)) {
+                            true -> { found = true; break }
+                            null -> needsReview = true
+                            false -> Unit
+                        }
+                    }
+                    if (found) break
+                }
+                if (found) overlaps += pair else if (needsReview) unverified += pair
+            }
+        }
+        return AuditReport(overlaps.toList(), unverified.toList())
+    }
+
+    private class AuditBudget(var remainingBlocks: Long)
+
+    private fun intersects(first: ProtectedRegion, second: ProtectedRegion, budget: AuditBudget): Boolean? {
+        val minX = maxOf(first.minimumPoint.x(), second.minimumPoint.x()); val maxX = minOf(first.maximumPoint.x(), second.maximumPoint.x())
+        val minY = maxOf(first.minimumPoint.y(), second.minimumPoint.y()); val maxY = minOf(first.maximumPoint.y(), second.maximumPoint.y())
+        val minZ = maxOf(first.minimumPoint.z(), second.minimumPoint.z()); val maxZ = minOf(first.maximumPoint.z(), second.maximumPoint.z())
+        if (minX > maxX || minY > maxY || minZ > maxZ) return false
+        if (first is ProtectedCuboidRegion && second is ProtectedCuboidRegion) return true
+        val volume = (maxX.toLong() - minX + 1) * (maxY.toLong() - minY + 1) * (maxZ.toLong() - minZ + 1)
+        if (volume > budget.remainingBlocks) return null
+        budget.remainingBlocks -= volume
+        return (minX..maxX).any { x -> (minY..maxY).any { y ->
+            (minZ..maxZ).any { z ->
+                val point = BlockVector3.at(x, y, z)
+                first.contains(point) && second.contains(point)
+            }
+        } }
+    }
+
     internal fun intersects(box: StallRegionBox, region: ProtectedRegion): Boolean {
         val minX = maxOf(box.minX, region.minimumPoint.x()); val maxX = minOf(box.maxX, region.maximumPoint.x())
         val minY = maxOf(box.minY, region.minimumPoint.y()); val maxY = minOf(box.maxY, region.maximumPoint.y())
@@ -254,4 +318,6 @@ internal object StallRegionOverlap {
             (minZ..maxZ).any { z -> region.contains(BlockVector3.at(x, y, z)) }
         } }
     }
+
+    private const val MAX_AUDIT_BLOCKS = 2_000_000L
 }
