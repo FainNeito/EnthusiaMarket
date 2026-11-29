@@ -87,7 +87,7 @@ class AdminCommands(
         net.badgersmc.em.domain.ports.MarketMutationGate.Open,
     private val lotImport: AuctionLotImport = AuctionLotImport(),
     private val regionEditor: net.badgersmc.em.infrastructure.listeners.StallRegionEditor? = null,
-    private val purchaseSignPriceImporter: net.badgersmc.em.application.PurchaseSignPriceImporter? = null
+    private val purchaseSignPriceImporter: net.badgersmc.em.application.PurchaseSignPriceImporter? = null,
     private val purchaseSignRefresh: net.badgersmc.em.infrastructure.listeners.PurchaseSignRefreshListener? = null,
 ) {
     /** Pending `/em sellback` confirmations keyed on (player, stall). */
