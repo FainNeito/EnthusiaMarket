@@ -1,8 +1,6 @@
 package net.badgersmc.em.application
 
 import net.badgersmc.em.domain.ports.RegionProvider
-import kotlin.math.max
-import kotlin.math.min
 
 /** Chooses a point on or inside a stall volume, rather than steering every player to one corner. */
 object FinderStallTarget {
