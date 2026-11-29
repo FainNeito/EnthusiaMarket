@@ -184,7 +184,8 @@ class AuctionLifecycleService(
         val antiSnipe = config.auction.antiSnipeWindowDuration
         val antiSnipeExtend = config.auction.antiSnipeExtensionDuration
 
-        val candidates = stallRepository.byState(StallState.UNOWNED).sortedBy { it.id.value }
+        val candidates = stallRepository.byState(StallState.UNOWNED)
+            .sortedWith(compareBy<Stall> { numericStallOrder(it.id.value) }.thenBy { it.id.value })
         val created = mutableListOf<AuctionId>()
         var skipped = 0
         var errors = 0
@@ -261,6 +262,14 @@ class AuctionLifecycleService(
             return Pair(null, "error")
         }
     }
+
+    private fun numericStallOrder(stallId: String): Long =
+        Regex("^stall([0-9]+)$", RegexOption.IGNORE_CASE)
+            .matchEntire(stallId)
+            ?.groupValues
+            ?.get(1)
+            ?.toLongOrNull()
+            ?: Long.MAX_VALUE
 
     internal fun previewImportedLots(lots: List<AuctionLot>, round: String, durationText: String): AuctionLotPlan {
         val duration = requireNotNull(resolveDuration(durationText)) {
