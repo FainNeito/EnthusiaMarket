@@ -1295,5 +1295,6 @@ No repository-local EARS validator or SPEAR state helper was found; requirements
 
 ## Locator pack status (REQ-422)
 
-- [~] Track server pack requests and client status by player and pack UUID in both protocol phases; preserve decline/failure fallback and cleanup.
-- [ ] Prove packet/HUD regressions, review, merge, canonical release, BUILD activation with requireResourcePack restored.
+- [x] Track server pack requests and client status by player and pack UUID in both protocol phases; preserve decline/failure fallback and cleanup.
+- [x] Prove packet/HUD regressions and full local suite; review packet threading, privacy and lifecycle.
+- [ ] Complete hosted checks, merge, canonical release and BUILD activation with requireResourcePack restored.

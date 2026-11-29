@@ -18,4 +18,4 @@ The existing interactive visual preview remains https://enthusia-stall-locator-p
 
 ## Delivery
 
-Full test suite, static analysis, exact-head hosted review, canonical release and BUILD activation pending. BUILD must restore `requireResourcePack: true`, resend Nexo's published pack after activation, and confirm native appearance.
+Java 25 full test/shadowJar passed: 1299 cases, 0 failures, 0 errors, 17 environment skips; architecture tests executed. The first full attempt lacked LUMAGUILDS_JAR and was superseded by this correctly configured run. Java 22 Detekt reports four pre-existing region-editor findings, none in changed source. git diff --check passed. Exact-head hosted checks, canonical release and BUILD activation remain pending. BUILD must restore `requireResourcePack: true`, resend Nexo's published pack after activation, and confirm native appearance.
