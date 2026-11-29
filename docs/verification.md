@@ -174,3 +174,9 @@ At the time this evidence was written, the work was on a local branch based on t
 ## Existing stall-overlap audit (REQ-416)
 
 The read-only `/em region audit` implementation and its bounded legacy-geometry behavior are recorded in [stall-region-overlap-audit-verification.md](stall-region-overlap-audit-verification.md). Local focused geometry and command-registration tests pass. It has not yet been run on the verified Build instance, so no claim is made that current live stall boundaries are overlap-free.
+
+## Complete purchase-price import (REQ-420)
+
+Source: carry the atomic importer and 50-stall size-based Raw Gold schedule forward from the authored pricing PR, renumbering the requirement from the stale branch's REQ-386 to REQ-420 because REQ-386 is already assigned on current fork main. Validate this schedule against all current BUILD stalls before applying. The importer rejects missing/extra/duplicate/nonpositive rows before write, updates bound purchase signs transactionally and refreshes only loaded signs after commit. Auction lot minimum bids remain separate.
+
+Verification of the combined fork-base build and hosted checks is pending. No BUILD data has been changed by this source merge.

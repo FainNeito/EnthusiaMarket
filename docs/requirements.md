@@ -892,3 +892,7 @@ WHEN a personal or guild stall tenancy ends, THE SYSTEM SHALL remove its owner-m
 **Event-driven.** WHEN a player right-clicks a registered purchase sign made from any supported sign material, including ceiling or wall hanging signs, THE SYSTEM SHALL route the interaction through the same purchase, rent extension, auction, or moderation flow as a standing or wall sign. WHEN an authorized player breaks a registered hanging purchase sign, THE SYSTEM SHALL remove its registration and fire the existing broken-sign event.
 
 **Unwanted.** IF a sign is not registered as a purchase sign, THEN THE SYSTEM SHALL preserve normal sign interaction and breaking behavior.
+
+### REQ-420 — Atomic complete purchase-price import
+
+WHEN an authorized operator imports a CSV purchase-price sheet THE SYSTEM SHALL validate that it contains one positive whole Raw Gold price for every registered stall and no unknown or duplicate stall IDs, SHALL update every purchase sign bound to those stalls in one database transaction, SHALL reject incomplete or invalid sheets without partial changes, and SHALL redraw signs in loaded chunks after commit. This operation SHALL NOT open auctions; the imported prices SHALL remain available as the minimum starting bids supplied to later auction imports.
