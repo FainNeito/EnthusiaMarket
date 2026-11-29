@@ -196,7 +196,7 @@ class AuctionLifecycleServiceTest {
         val svc = buildService(stall = stall1, auction = null)
         every { svc.stallRepo.byState(StallState.UNOWNED) } returns listOf(stall10, stall2, stall1)
         every { svc.auctionRepo.findOpenByStall(any()) } answers {
-            if (firstArg<StallId>() == stall1.id) sampleAuction else null
+            if (firstArg<String>() == stall1.id.value) sampleAuction else null
         }
         val created = mutableListOf<Auction>()
         val auctionSlot = io.mockk.slot<Auction>()
