@@ -428,14 +428,16 @@ class AdminCommands(
     fun auctionStartAll(
         @Context sender: CommandSender,
         @Arg("price") @Suggests("startingBids") price: Long,
-        @Arg("duration") @Suggests("auctionDurations") duration: String? = null
+        @Arg("duration") @Suggests("auctionDurations") duration: String? = null,
+        @Arg("batchSize") batchSize: Int? = null
     ) {
-        val component = when (val result = auctionService.startMassAuction(price, duration)) {
+        val component = when (val result = auctionService.startMassAuction(price, duration, batchSize)) {
             is MassAuctionResult.Report -> lang.msg(
                 "admin.auction.startall.result",
                 "created" to result.created,
                 "skipped" to result.skipped,
-                "errors" to result.errors
+                "errors" to result.errors,
+                "remaining" to result.remaining
             )
             is MassAuctionResult.Invalid -> lang.msg("admin.auction.startall.failure", "reason" to result.reason)
         }

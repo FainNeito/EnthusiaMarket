@@ -210,6 +210,12 @@ WHEN a sale item differs from its default stack only by an explicit zero-damage 
 
 **Event-driven.** WHEN an administrator executes `/em auction startall <startingBid> [duration]` THE SYSTEM SHALL create a single open auction with the same starting bid and end time for every stall currently in the `UNOWNED` state, transition each affected stall to `AUCTIONING`, skip stalls that already have an open auction, and report the counts of created, skipped, and errored stalls.
 
+### REQ-419 — Batch mass auction launch
+
+**Event-driven.** WHEN an administrator executes `/em auction startall <startingBid> [duration] [batchSize]` with a positive batch size THE SYSTEM SHALL process eligible unowned stalls in ascending stall-ID order until it has created up to that many auctions, continuing past skipped or errored stalls, and report created, skipped, errored, and unprocessed candidate counts. WHEN batch size is omitted, existing REQ-028 all-at-once behavior SHALL remain unchanged.
+
+**Unwanted.** IF a supplied batch size is less than one THEN THE SYSTEM SHALL reject the request before changing auction or stall state.
+
 ### REQ-029 — Live auction browser menu
 
 **Event-driven.** WHEN a player executes `/em auctions` THE SYSTEM SHALL open a paginated GUI listing every open auction with its stall id, current high bid, time remaining, and a sort toggle cycling through `HIGHEST_BID`, `LOWEST_BID`, `ENDING_SOON`, and `ENDING_LATEST`, refreshing its contents at least once per second while the menu remains open.
