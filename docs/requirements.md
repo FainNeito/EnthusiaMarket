@@ -936,3 +936,7 @@ WHEN Market displays an absolute rent, auction, maintenance or website-sync time
 ## REQ-428 - Batch auction notices and stall-name bidding
 
 WHEN a staff batch opens one or more auctions THE SYSTEM SHALL broadcast one message with the actual count, resolved duration and /em auctions as the bid entry point. Empty, invalid or preview-only batches SHALL NOT broadcast. Player bid suggestions and live sign hints SHALL use open stall names while continuing to accept existing auction IDs. Sellback warnings SHALL ask players to remove their belongings without claiming restoration is unimplemented.
+
+## REQ-429 - Guild-name bidding suggestions
+
+WHEN a player completes the guild argument of /em bidguild THE SYSTEM SHALL suggest the names of eligible guilds and quote names that need it. Explicit guild IDs and the existing single-eligible-guild default SHALL remain accepted.

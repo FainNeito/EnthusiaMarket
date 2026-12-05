@@ -342,3 +342,7 @@ Auction settlement saves the amount paid and the base rent in the same transacti
 V041 backfills the rate without rewriting winning bids, ownership, payment records or due dates. It checks registered prices first, then closed lots with a matching buyer and winning amount while excluding known refunds, then legacy flat rates. A legacy stall with insufficient evidence has no base charge. A moderation hold or restore leaves the independent base-rate column intact.
 
 The sign and renewal services read the same rate. Chat formatting is applied at the presentation boundary using explicit UTC for absolute timestamps and words for command duration confirmations.
+
+## Guild-name bidding suggestions (REQ-429)
+
+The guild argument of /em bidguild uses Brigadier's quotable string grammar. The suggestion provider reads eligible guild names from the auction service, filters prefixes case-insensitively, and escapes names for that argument. The existing resolution and guild-bank authorization handle the submitted name or UUID, and the optional argument still defaults to the player's sole eligible guild.

@@ -1334,3 +1334,10 @@ No repository-local EARS validator or SPEAR state helper was found; requirements
 - [x] Show stall names in player bidding suggestions and clickable sign prompts. Remove outdated sellback wording.
 - [x] Cover successful, empty and rejected batch notices and the clickable stall-name bid suggestion.
 - [ ] Verify the announcement and sign interaction in a Minecraft client after activation.
+
+## Guild-name bidding suggestions (REQ-429)
+
+- [x] Reproduce UUID completions with eligible guilds containing a single-word and a multiword name.
+- [x] Complete names using the command's own argument grammar and retain ID and omitted-guild input.
+- [x] Verify suggestion replacement, argument parsing, and the existing bid command flow in automated tests.
+- [ ] Verify the suggestions in a Minecraft client after activation.
