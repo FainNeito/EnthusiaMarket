@@ -255,3 +255,5 @@ A regression checks that multiple marked elevations only consider their exact fl
 The focused regression returned UUIDs for both eligible guilds before the change. It now verifies prefix matching, multiword quoting, and replacement of only the guild argument. The Nexus registration test verifies that the command accepts a plain name, a quoted name, or a typed UUID and that the guild argument remains optional.
 
 Local Gradle test and shadowJar passed on Java 25 with the pinned LumaGuilds 3.0.39 companion. Results were 1320 tests, 0 failures, 0 errors and 16 skipped. The mobile browser simulation exercises typing, selecting a quoted name and the empty state. Project-local EARS and state helpers were absent. Minecraft client verification remains pending.
+
+PR #68's hosted MariaDB upgrade run applied migration 42, while the version assertion in the moderation fixture still ended at 41. The fixture now expects every migration from 28 through 42. The MariaDB tests and migration checks remain enabled.
