@@ -77,8 +77,10 @@ class StallConversionServiceTest {
         assertIs<StallConversionService.Result.Rejected>(service.preview(stall.id, actor))
         every { sellback.computeRefund(guildStall) } returns (0L to 0)
         assertIs<StallConversionService.Result.Ready>(service.preview(stall.id, actor))
+        assertTrue(limiter.tryClaimStall("192.0.2.2", guild.id))
         every { stalls.convertOwnership(guildStall, OwnerRef.solo(actor)) } returns true
         assertIs<StallConversionService.Result.Converted>(service.confirm(stall.id, actor, "192.0.2.1"))
+        assertTrue(limiter.tryClaimStall("192.0.2.2", UUID.randomUUID().toString()))
         verify { regions.setOwner("world", "stall4", actor) }
         verify { stalls.onExternalStateCommit(stall.id) }
     }

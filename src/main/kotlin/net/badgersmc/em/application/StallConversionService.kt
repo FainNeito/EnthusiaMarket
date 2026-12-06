@@ -163,7 +163,7 @@ class StallConversionService(
                 if (regionAttempted) restoreRegion(previous)
             }
         }
-        refreshProjections(previous.id)
+        refreshProjections(previous)
         return Result.Converted(plan)
     }
 
@@ -174,7 +174,12 @@ class StallConversionService(
         }.onFailure { log.log(Level.WARNING, "Could not restore region access for ${previous.id.value}", it) }
     }
 
-    private fun refreshProjections(id: StallId) {
+    private fun refreshProjections(previous: Stall) {
+        val id = previous.id
+        runCatching {
+            // Connections belonging to the former owner are free once that owner has no stall left.
+            if (stalls.all().none { it.owner == previous.owner }) ipLimiter.releaseStallByOwnerId(previous.owner.id)
+        }.onFailure { log.log(Level.WARNING, "Could not refresh connection reservations for ${id.value}", it) }
         runCatching { shops.findByStall(id.value).forEach(shopLocations::put) }
             .onFailure { log.log(Level.WARNING, "Could not refresh shop access for ${id.value}", it) }
         runCatching { stalls.onExternalStateCommit(id) }
