@@ -16,7 +16,7 @@ internal class StallRegionPreviewRenderer(private val plugin: Plugin) {
     fun stop(player: Player) { tasks.remove(player.uniqueId)?.cancel() }
 
     fun render(player: Player, draft: StallRegionDraft, repeated: Boolean = false) {
-        if (Bukkit.getWorld(draft.world) == null || draft.airVolume.isEmpty()) return
+        if (Bukkit.getWorld(draft.world) == null || (draft.airVolume.isEmpty() && draft.floorVolume.isEmpty())) return
         tasks.remove(player.uniqueId)?.cancel()
         val task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
             if (player.isOnline) draw(player, draft.airVolume, draft.floorVolume)

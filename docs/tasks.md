@@ -1352,6 +1352,7 @@ No repository-local EARS validator or SPEAR state helper was found; requirements
 
 ## Editable stall floors (REQ-432)
 
-- [x] Include each marked floor at one exact block height and require verified interior directly above.
-- [x] Include the floor in parent and overlap checks and highlight it separately in the private preview.
-- [ ] Verify authorized breaking and placement in a Minecraft client and commission existing stall floors after activation.
+- [x] Add a floor-only editing command for registered stalls.
+- [x] Select and preview one exposed layer using the existing interior boundary.
+- [x] Apply the floor independently and preserve existing regions and shop access.
+- [ ] Verify with a furnished stall and a player on a running server after activation.

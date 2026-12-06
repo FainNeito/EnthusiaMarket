@@ -4,6 +4,10 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector2
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldguard.WorldGuard
+import com.sk89q.worldguard.domains.DefaultDomain
+import com.sk89q.worldguard.protection.flags.Flags
+import com.sk89q.worldguard.protection.flags.RegionGroup
+import com.sk89q.worldguard.protection.flags.StateFlag
 import com.sk89q.worldguard.protection.managers.RegionManager
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
 import com.sk89q.worldguard.protection.regions.ProtectedPolygonalRegion
@@ -11,6 +15,7 @@ import com.sk89q.worldguard.protection.regions.ProtectedRegion
 import net.badgersmc.em.config.EnthusiaMarketConfig
 import net.badgersmc.em.domain.ports.RegionProvisioner
 import net.badgersmc.em.domain.stall.StallRepository
+import net.badgersmc.em.infrastructure.worldguard.StallRegionComponentId
 import org.bukkit.Bukkit
 
 /** Builds a WorldGuard stall root and disjoint cuboids for its usable interior and marked floor. */
@@ -19,7 +24,51 @@ internal class StallRegionWorldGuardWriter(
     private val provisioner: RegionProvisioner,
 ) {
     fun validate(draft: StallRegionDraft): String? {
-        return validateDraft(draft) ?: validateAirBoundary(draft)
+        return if (draft.floorOnly) validateFloor(draft) else validateDraft(draft) ?: validateAirBoundary(draft)
+    }
+
+    private fun validateFloor(draft: StallRegionDraft): String? {
+        if (!StallRegionDraftValidation.validDraftPolygon(draft)) return "stall_region.need_polygon"
+        if (!withinAreaLimit(draft) || draft.layers.sumOf(::area) > MAX_AREA) return "stall_region.area_limit"
+        val world = Bukkit.getWorld(draft.world) ?: return "stall_region.world_missing"
+        val manager = manager(draft) ?: return "stall_region.manager_missing"
+        val parent = manager.getRegion(config.market.parentRegion) ?: return "stall_region.parent_missing"
+        val root = manager.getRegion(draft.id) ?: return "stall_region.floor_region_missing"
+        if (root.priority == Int.MAX_VALUE) return "stall_region.priority_limit"
+        if (draft.layers.any { requireNotNull(it.floorY) !in world.minHeight until world.maxHeight - 1 }) {
+            return "stall_region.bad_height"
+        }
+
+        val regions = manager.regions.values
+        val interior = regions.filter { it.id.startsWith(draft.id + StallRegionComponentId.AIR) }
+            .ifEmpty { listOf(root) }
+        val previous = regions.filter { StallRegionComponentId.isFloor(it.id, draft.id) }
+        val outlines = draft.layers.associateWith { layer ->
+            createFootprint(draft.id, layer, requireNotNull(layer.floorY) + 1)
+                ?: return "stall_region.invalid_polygon"
+        }
+        val tiles = StallAirVolumeScanner.editableFloor(draft.layers, contains = { layer, x, z ->
+            outlines.getValue(layer).contains(BlockVector3.at(x, requireNotNull(layer.floorY) + 1, z))
+        }) { x, y, z ->
+            val tile = BlockVector3.at(x, y, z)
+            val above = BlockVector3.at(x, y + 1, z)
+            world.getBlockAt(x, y + 1, z).type.isAir &&
+                interior.any { it.contains(above) } && interior.none { it.contains(tile) } &&
+                (world.getBlockAt(x, y, z).type.isSolid || previous.any { it.contains(tile) })
+        }
+        val occupied = tiles.toHashSet()
+        if (tiles.any { it.copy(y = it.y + 1) in occupied }) return "stall_region.floor_adjacent"
+        val boxes = tiles.groupBy(StallAirBlock::y).values.flatMap(StallAirVolumeGeometry::cuboids)
+        return when {
+            boxes.isEmpty() -> "stall_region.floor_no_tiles"
+            boxes.size > MAX_CUBOIDS -> "stall_region.shape_limit"
+            !allBoxesInsideParent(boxes, parent) -> "stall_region.outside_parent"
+            overlapsAnotherStall(draft, boxes, manager) -> "stall_region.overlap"
+            else -> {
+                draft.floorVolume = boxes
+                null
+            }
+        }
     }
 
     private fun validateAirBoundary(draft: StallRegionDraft): String? {
@@ -52,20 +101,13 @@ internal class StallRegionWorldGuardWriter(
             draft.id, config.market.regionPrefix, config.market.parentRegion, scannedBlocks, manager.regions.values,
         )
         if (trim.blocks.isEmpty()) return "stall_region.all_overlapping"
-        val editable = StallAirVolumeScanner.editableFloor(draft.layers, trim.blocks, contains) { x, y, z ->
-            world.getBlockAt(x, y, z).type.isSolid
-        }
-        if (trim.blocks.size + editable.size > MAX_BLOCKS) return "stall_region.volume_limit"
-        val air = StallAirVolumeGeometry.cuboids(trim.blocks)
-        val floor = StallAirVolumeGeometry.cuboids(editable)
-        val boxes = air + floor
+        val boxes = StallAirVolumeGeometry.cuboids(trim.blocks)
         return when {
             boxes.size > MAX_CUBOIDS -> "stall_region.shape_limit"
             !allBoxesInsideParent(boxes, parent) -> "stall_region.outside_parent"
             overlapsAnotherStall(draft, boxes, manager) -> "stall_region.overlap"
             else -> {
-                draft.airVolume = air
-                draft.floorVolume = floor
+                draft.airVolume = boxes
                 draft.overlapTrimmedBlocks = trim.removedBlocks
                 null
             }
@@ -90,7 +132,7 @@ internal class StallRegionWorldGuardWriter(
         val world = Bukkit.getWorld(config.market.world) ?: return "stall_region.world_missing"
         val manager = WorldGuard.getInstance().platform.regionContainer.get(BukkitAdapter.adapt(world))
             ?: return "stall_region.manager_missing"
-        val exactChildren = manager.regions.values.filter { it.id.startsWith("${id}__air_") }
+        val exactChildren = manager.regions.values.filter { StallRegionComponentId.isChild(it.id, id) }
         val previous = listOfNotNull(manager.getRegion(id)) + exactChildren
         previous.forEach { manager.removeRegion(it.id) }
         try {
@@ -124,11 +166,13 @@ internal class StallRegionWorldGuardWriter(
     }
 
     private fun withinAreaLimit(draft: StallRegionDraft): Boolean {
-        return draft.layers.all { layer ->
-            val width = layer.points.maxOf(StallRegionPoint::x).toLong() - layer.points.minOf(StallRegionPoint::x) + 1
-            val depth = layer.points.maxOf(StallRegionPoint::z).toLong() - layer.points.minOf(StallRegionPoint::z) + 1
-            width * depth <= MAX_AREA
-        }
+        return draft.layers.all { area(it) <= MAX_AREA }
+    }
+
+    private fun area(layer: StallRegionLayer): Long {
+        val width = layer.points.maxOf(StallRegionPoint::x).toLong() - layer.points.minOf(StallRegionPoint::x) + 1
+        val depth = layer.points.maxOf(StallRegionPoint::z).toLong() - layer.points.minOf(StallRegionPoint::z) + 1
+        return width * depth
     }
 
     private fun withinScanLimit(draft: StallRegionDraft): Boolean {
@@ -149,6 +193,7 @@ internal class StallRegionWorldGuardWriter(
         }
 
     fun save(draft: StallRegionDraft): String {
+        if (draft.floorOnly) return saveFloor(draft)
         val planResult = createSavePlan(draft)
         planResult.error?.let { return it }
         val plan = planResult.plan ?: return "stall_region.save_failed"
@@ -159,6 +204,17 @@ internal class StallRegionWorldGuardWriter(
             rollback(plan)
             return "stall_region.save_failed"
         }
+    }
+
+    private fun saveFloor(draft: StallRegionDraft): String {
+        val manager = manager(draft) ?: return managerError(draft)
+        val parent = manager.getRegion(config.market.parentRegion) ?: return "stall_region.parent_missing"
+        val root = manager.getRegion(draft.id) ?: return "stall_region.floor_region_missing"
+        val pieces = runCatching {
+            draft.floorVolume.mapIndexed { index, box -> createFloorRegion(root, parent, index, box) }
+        }.getOrElse { return "stall_region.parent_invalid" }
+        val previous = manager.regions.values.filter { StallRegionComponentId.isFloor(it.id, draft.id) }
+        return if (replaceFloorRegions(manager, previous, pieces)) "stall_region.floor_saved" else "stall_region.save_failed"
     }
 
     private data class SavePlan(
@@ -182,7 +238,7 @@ internal class StallRegionWorldGuardWriter(
             return SavePlanResult(error = "stall_region.parent_invalid")
         }
         root.priority = config.market.stallPriority
-        val pieces = (draft.airVolume + draft.floorVolume).mapIndexed { index, box ->
+        val pieces = draft.airVolume.mapIndexed { index, box ->
             createPiece(draft.id, index, box, parent, root)
         }
         if (pieces.any { it == null }) return SavePlanResult(error = "stall_region.parent_invalid")
@@ -247,6 +303,45 @@ internal class StallRegionWorldGuardWriter(
     }
 }
 
+internal fun createFloorRegion(
+    root: ProtectedRegion,
+    parent: ProtectedRegion,
+    index: Int,
+    box: StallRegionBox,
+): ProtectedCuboidRegion {
+    require(box.minY == box.maxY)
+    return ProtectedCuboidRegion(
+        root.id + StallRegionComponentId.FLOOR + index.toString().padStart(4, '0'),
+        BlockVector3.at(box.minX, box.minY, box.minZ),
+        BlockVector3.at(box.maxX, box.maxY, box.maxZ),
+    ).apply {
+        this.parent = parent
+        priority = Math.addExact(root.priority, 1)
+        owners = DefaultDomain(root.owners)
+        members = DefaultDomain(root.members)
+        for (flag in listOf(Flags.BUILD, Flags.BLOCK_BREAK, Flags.BLOCK_PLACE)) {
+            setFlag(flag, StateFlag.State.ALLOW)
+            setFlag(flag.regionGroupFlag, RegionGroup.MEMBERS)
+        }
+    }
+}
+
+internal fun replaceFloorRegions(
+    manager: RegionManager,
+    previous: List<ProtectedRegion>,
+    pieces: List<ProtectedRegion>,
+): Boolean = try {
+    previous.forEach { manager.removeRegion(it.id) }
+    pieces.forEach(manager::addRegion)
+    manager.save()
+    true
+} catch (_: Exception) {
+    pieces.forEach { manager.removeRegion(it.id) }
+    previous.forEach(manager::addRegion)
+    runCatching { manager.save() }
+    false
+}
+
 internal object StallRegionOverlap {
     data class TrimResult(val blocks: List<StallAirBlock>, val removedBlocks: Int)
 
@@ -304,23 +399,23 @@ internal object StallRegionOverlap {
         parentRegionId: String,
         regions: Collection<ProtectedRegion>,
     ): List<ProtectedRegion> {
-        val stallPattern = Regex("${Regex.escape(prefix)}[0-9]+(?:__air_[0-9]+)?")
+        val stallPattern = Regex("${Regex.escape(prefix)}[0-9]+(?:__(?:air|floor)_[0-9]+)?")
         val matching = regions.filter { it.id != parentRegionId && stallPattern.matches(it.id) }
         val rootsWithPieces = matching.filter { it.id.contains("__air_") }.map { it.id.substringBefore("__air_") }.toSet()
         return matching.filter { region ->
-            val rootId = region.id.substringBefore("__air_")
-            rootId != editedStallId && (region.id.contains("__air_") || rootId !in rootsWithPieces)
+            val rootId = StallRegionComponentId.root(region.id)
+            rootId != editedStallId && (region.id != rootId || rootId !in rootsWithPieces)
         }
     }
 
     fun audit(prefix: String, parentRegionId: String, regions: Collection<ProtectedRegion>): AuditReport {
-        val stallPattern = Regex("${Regex.escape(prefix)}[0-9]+(?:__air_[0-9]+)?")
+        val stallPattern = Regex("${Regex.escape(prefix)}[0-9]+(?:__(?:air|floor)_[0-9]+)?")
         val matching = regions.filter { it.id != parentRegionId && stallPattern.matches(it.id) }
         val rootsWithPieces = matching.filter { it.id.contains("__air_") }.map { it.id.substringBefore("__air_") }.toSet()
         val byStall = matching.filter { region ->
-            val rootId = region.id.substringBefore("__air_")
-            region.id.contains("__air_") || rootId !in rootsWithPieces
-        }.groupBy { it.id.substringBefore("__air_") }.toSortedMap()
+            val rootId = StallRegionComponentId.root(region.id)
+            region.id != rootId || rootId !in rootsWithPieces
+        }.groupBy { StallRegionComponentId.root(it.id) }.toSortedMap()
         val ids = byStall.keys.toList()
         val overlaps = sortedSetOf<Pair<String, String>>(compareBy({ it.first }, { it.second }))
         val unverified = sortedSetOf<Pair<String, String>>(compareBy({ it.first }, { it.second }))

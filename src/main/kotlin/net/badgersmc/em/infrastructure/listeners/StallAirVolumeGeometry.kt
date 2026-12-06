@@ -37,21 +37,22 @@ internal object StallAirVolumeScanner {
         return selected.toList()
     }
 
-    /** Include only the marked surface, with verified interior immediately above it. */
+    /** Select each outlined surface at its exact marked elevation. */
     fun editableFloor(
         layers: List<StallRegionLayer>,
-        verifiedAir: List<StallAirBlock>,
         contains: (StallRegionLayer, Int, Int) -> Boolean,
-        isSolid: (Int, Int, Int) -> Boolean,
+        isEditable: (Int, Int, Int) -> Boolean,
     ): List<StallAirBlock> {
-        val byElevation = layers.groupBy { requireNotNull(it.floorY) }
-        return verifiedAir.mapNotNull { air ->
-            val y = air.y - 1
-            val outlines = byElevation[y] ?: return@mapNotNull null
-            air.copy(y = y).takeIf {
-                outlines.any { layer -> contains(layer, air.x, air.z) } && isSolid(air.x, y, air.z)
+        val tiles = linkedSetOf<StallAirBlock>()
+        for (layer in layers) {
+            val y = requireNotNull(layer.floorY)
+            for (x in layer.points.minOf(StallRegionPoint::x)..layer.points.maxOf(StallRegionPoint::x)) {
+                for (z in layer.points.minOf(StallRegionPoint::z)..layer.points.maxOf(StallRegionPoint::z)) {
+                    if (contains(layer, x, z) && isEditable(x, y, z)) tiles += StallAirBlock(x, y, z)
+                }
             }
-        }.distinct()
+        }
+        return tiles.toList()
     }
 }
 

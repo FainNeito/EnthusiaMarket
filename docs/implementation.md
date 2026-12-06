@@ -356,6 +356,4 @@ The command prepares a 30-second confirmation and checks the same tenancy, guild
 
 ## Editable stall floors (REQ-432)
 
-The region editor uses each marked outline and its own Y elevation. It includes a solid surface block only inside that outline and only below air validated for this stall. Floor cuboids are separate from the air cuboids and use the same component IDs as other editable portions so WorldGuard roster synchronization, schematic restore, and overlap checks include them. White particles show air and gold particles show the floor. The floor is revalidated before saving.
-
-Earlier regions retain their saved shapes. Staff need to mark the intended floor outlines and save a fresh preview for each existing stall that should gain this access.
+The separate floor editor uses the existing WorldGuard interior as its boundary. It selects a solid exposed surface directly below that interior at each marked elevation. Previously approved floor holes remain eligible for replacement. Gold particles show the editable layer. Confirmation replaces only the floor components, which participate in ownership and guild access synchronization and stall overlap checks. Existing root and air regions keep their geometry, flags and rosters.

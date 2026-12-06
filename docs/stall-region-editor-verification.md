@@ -43,4 +43,4 @@ Project-local EARS/state helper scripts were not present; this file and `docs/ta
 
 ### Editable floor update
 
-The preview includes a gold outline around the authorized one-block-thick floor at each explicitly marked elevation. White still outlines interior air. Inspect both before `/em region confirm`. Existing stalls gain access when staff mark and confirm their floor outlines again. A floor outside the Market parent or overlapping a different stall prevents saving.
+For a furnished or occupied stall, start `/em region editfloor <stallId>`. Mark the exposed floor corners with left-click. Use `/em region addfloor` for any additional floor. Run `/em region preview` and inspect the gold boundary, then `/em region confirm` within 30 seconds. The existing interior region remains in place and the new floor follows normal stall build permissions. No ceiling height is required for this command.
