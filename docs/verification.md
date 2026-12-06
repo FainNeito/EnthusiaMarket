@@ -239,6 +239,8 @@ The existing guild bid path checked guild authority and caps independently of th
 
 ## Stall ownership conversion (REQ-430)
 
+The prepaid conversion regressions failed in both directions on the previous code. The focused conversion, sellback and SQLite repository suite passed all 23 tests after the change. The SQLite cases check the cooldown boundary, original owner provenance, atomic release with two queued recipients, and rejection of a stale or duplicate sellback. The existing payment worker claims refunds before crediting Vault or Guilds. A provider decline remains queued, and an ambiguous transfer remains in flight for staff reconciliation. Repository-local EARS and SPEAR state helpers are unavailable. Native acceptance and hosted checks are separate.
+
 The previous player commands supported purchases, auction awards and sellback, with sellback deleting linked shops. The focused command, service and SQLite tests pass with both conversion directions. They cover original acquisition and paid-through fields, shop identity and values, old shop delegates, admin shops, guild leader authority, refundable prepayment, incompatible barter and region projection recovery after a guarded write loses a race. The mobile chat simulation covers confirmation in both directions and two rejection messages.
 
 Project-local EARS and state tooling were absent. In-game command registration and client acceptance remain pending. No server was changed during verification.
