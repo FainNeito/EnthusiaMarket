@@ -1335,6 +1335,34 @@ No repository-local EARS validator or SPEAR state helper was found; requirements
 - [x] Cover successful, empty and rejected batch notices and the clickable stall-name bid suggestion.
 - [ ] Verify the announcement and sign interaction in a Minecraft client after activation.
 
+
+## Shop creation in subdivided stalls (REQ-431)
+
+- [x] Compare the production WorldGuard geometry with the 50 registered stalls in the auction preflight snapshot.
+- [x] Route sign-text and menu creation through a shared lookup and cover subdivided, standalone and unregistered regions.
+- [ ] Verify creation and shop access in a Minecraft client after activation.
+
+
+## Guild bidding by personal stall owners (REQ-433)
+
+- [x] Enforce the rule before guild escrow and at settlement.
+- [x] Cover personal bidding, an eligible teammate, an on-sale tenancy and refund after a change in ownership.
+- [ ] Verify rejection and allowed teammate bids in game after activation.
+
+## Stall ownership conversion (REQ-430)
+
+- [x] Define which owners can convert and protect existing refundable rent.
+- [x] Add the confirmation command and preserve shops and tenancy through a guarded ownership change.
+- [ ] Verify player interaction on a running server after activation.
+
+
+## Editable stall floors (REQ-432)
+
+- [x] Add a floor-only editing command for registered stalls.
+- [x] Select and preview one exposed layer using the existing interior boundary.
+- [x] Apply the floor independently and preserve existing regions and shop access.
+- [ ] Verify with a furnished stall and a player on a running server after activation.
+
 ## Guild-name bidding suggestions (REQ-429)
 
 - [x] Reproduce UUID completions with eligible guilds containing a single-word and a multiword name.

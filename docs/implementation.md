@@ -343,6 +343,25 @@ V041 backfills the rate without rewriting winning bids, ownership, payment recor
 
 The sign and renewal services read the same rate. Chat formatting is applied at the presentation boundary using explicit UTC for absolute timestamps and words for command duration confirmations.
 
+
+## Shop creation in subdivided stalls (REQ-431)
+
+The sign-text handler and shop setup menu share a WorldGuard lookup. It maps applicable `__air_` regions to the logical stall ID before consulting the stall repository, using the same naming convention as stall access checks. The lookup preserves applicable-region order and direct IDs for standalone regions. Both creation paths use it to check that the sign and attached container belong to the same stall. The menu revalidates this at confirmation. The change uses the existing menu and sign layouts, permission checks, and stored data.
+
+
+## Guild bidding by personal stall owners (REQ-433)
+
+The auction service checks the acting player's personal tenancies for guild-funded bids. The same check runs before a guild award. Escrow already accepted from an ineligible nominee follows the existing durable refund path. Another authorized member can become the nominee by placing a valid higher bid for the same guild. Active, overdue and seller-owned auction tenancies all count.
+
+## Stall ownership conversion (REQ-430)
+
+The command prepares a 30-second confirmation and checks the same tenancy, guild and destination again on confirmation. The SQL transaction changes ownership, prunes obsolete stall access and transfers non-admin shop authority. It retains shop IDs, locations, stock, values and historical records, and leaves the paid-through date and original acquisition untouched. Projection repair uses current persisted ownership if a guarded write loses the race. Existing refund calculation determines whether a future period could be refunded to the wrong owner.
+
+
+## Editable stall floors (REQ-432)
+
+The separate floor editor uses the existing WorldGuard interior as its boundary. It selects a solid exposed surface directly below that interior at each marked elevation. Previously approved floor holes remain eligible for replacement. Gold particles show the editable layer. Confirmation replaces only the floor components, which participate in ownership and guild access synchronization and stall overlap checks. Existing root and air regions keep their geometry, flags and rosters.
+
 ## Guild-name bidding suggestions (REQ-429)
 
 The guild argument of /em bidguild uses Brigadier's quotable string grammar. The suggestion provider reads eligible guild names from the auction service, filters prefixes case-insensitively, and escapes names for that argument. The existing resolution and guild-bank authorization handle the submitted name or UUID, and the optional argument still defaults to the player's sole eligible guild.
