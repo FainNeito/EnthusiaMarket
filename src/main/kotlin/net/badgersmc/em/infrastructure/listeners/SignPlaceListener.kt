@@ -1,7 +1,5 @@
 package net.badgersmc.em.infrastructure.listeners
 
-import com.sk89q.worldedit.bukkit.BukkitAdapter
-import com.sk89q.worldguard.WorldGuard
 import net.badgersmc.em.application.ItemStackSerializer
 import net.badgersmc.em.application.ShopSignRenderer
 import net.badgersmc.em.domain.ports.GuildProvider
@@ -215,22 +213,8 @@ open class SignPlaceListener(
      * Find a stall at the given location by checking WorldGuard regions.
      * Open for testability — override or spy in tests.
      */
-    open fun findStallAt(location: Location): Stall? {
-        val world = location.world ?: return null
-        val wgWorld = BukkitAdapter.adapt(world)
-        val container = WorldGuard.getInstance().platform.regionContainer
-        val regionManager = container.get(wgWorld) ?: return null
-
-        val regions = regionManager.getApplicableRegions(
-            BukkitAdapter.asBlockVector(location)
-        )
-
-        for (region in regions) {
-            val stall = stallRepository.findByRegion(world.name, region.id)
-            if (stall != null) return stall
-        }
-        return null
-    }
+    open fun findStallAt(location: Location): Stall? =
+        findShopCreationStall(location, stallRepository)
 
     /**
      * Same gate the rest of the codebase uses for "can the player
