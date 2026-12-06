@@ -346,4 +346,4 @@ The sign and renewal services read the same rate. Chat formatting is applied at 
 
 ## Shop creation in subdivided stalls (REQ-431)
 
-The sign-text handler and shop setup menu share a WorldGuard lookup. It maps applicable `__air_` regions to the logical stall ID before consulting the stall repository, using the same naming convention as stall access checks. The lookup preserves applicable-region order and direct IDs for standalone regions. Menu authorization and confirmation use it for both the sign and attached container. The change uses the existing menu and sign layouts, permission checks, and stored data.
+The sign-text handler and shop setup menu share a WorldGuard lookup. It maps applicable `__air_` regions to the logical stall ID before consulting the stall repository, using the same naming convention as stall access checks. The lookup preserves applicable-region order and direct IDs for standalone regions. Both creation paths use it to check that the sign and attached container belong to the same stall. The menu revalidates this at confirmation. The change uses the existing menu and sign layouts, permission checks, and stored data.

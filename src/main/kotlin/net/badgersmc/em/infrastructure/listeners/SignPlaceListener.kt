@@ -91,13 +91,13 @@ open class SignPlaceListener(
             return
         }
 
-        // Sign must be inside a stall the player can manage.
+        // The sign and container must be inside the same stall the player can manage.
         val stall = findStallAt(block.location) ?: run {
             player.sendMessage(lang.msg("shop.create.not_in_stall"))
             event.isCancelled = true
             return
         }
-        if (!canManageStall(stall, player)) {
+        if (!canManageStall(stall, player) || findStallAt(attached.location)?.id != stall.id) {
             player.sendMessage(lang.msg("shop.create.no_authority"))
             event.isCancelled = true
             return

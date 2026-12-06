@@ -940,4 +940,4 @@ WHEN a staff batch opens one or more auctions THE SYSTEM SHALL broadcast one mes
 
 ## REQ-431 - Shop creation in subdivided stalls
 
-WHEN a player creates a shop by filling in a wall sign or using the shop setup menu inside a subdivided stall THE SYSTEM SHALL resolve the applicable air region to its registered stall before applying the existing creation checks. WHEN the menu checks an attached container or revalidates confirmation THE SYSTEM SHALL apply the same lookup.
+WHEN a player creates a shop by filling in a wall sign or using the shop setup menu inside a subdivided stall THE SYSTEM SHALL resolve the applicable air region to its registered stall before applying the existing creation checks. THE SYSTEM SHALL require the sign and container to resolve to the same stall in both creation paths, including menu confirmation.
