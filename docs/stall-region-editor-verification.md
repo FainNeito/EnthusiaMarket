@@ -39,3 +39,8 @@ Staff need an in-game way to trace an irregular stall interior, see the selected
 This is a source change on `codex/stall-region-editor-20261127`, based on fork `main` SHA `39bc541afe27e52f440b7b0ceb6bcba18b4a0bbc`. It has not been pushed, merged, installed, or activated on Build/TEST. The preview behavior, WorldGuard persistence, command permissions, and the selected stall shape still need native Minecraft acceptance after a reviewed build is installed.
 
 Project-local EARS/state helper scripts were not present; this file and `docs/tasks.md` are the manual requirement/evidence record.
+
+
+### Editable floor update
+
+The preview includes a gold outline around the authorized one-block-thick floor at each explicitly marked elevation. White still outlines interior air. Inspect both before `/em region confirm`. Existing stalls gain access when staff mark and confirm their floor outlines again. A floor outside the Market parent or overlapping a different stall prevents saving.

@@ -13,7 +13,7 @@ import net.badgersmc.em.domain.ports.RegionProvisioner
 import net.badgersmc.em.domain.stall.StallRepository
 import org.bukkit.Bukkit
 
-/** Builds a WorldGuard parent stall plus disjoint access cuboids matching its usable air volume. */
+/** Builds a WorldGuard stall root and disjoint cuboids for its usable interior and marked floor. */
 internal class StallRegionWorldGuardWriter(
     private val config: EnthusiaMarketConfig,
     private val provisioner: RegionProvisioner,
@@ -28,29 +28,44 @@ internal class StallRegionWorldGuardWriter(
         val footprints = draft.layers.map { layer -> createFootprint(draft.id, layer, requireNotNull(draft.topY)) }
         if (footprints.any { it == null }) return "stall_region.invalid_polygon"
         if (!withinScanLimit(draft)) return "stall_region.volume_limit"
-        return saveValidatedAirVolume(draft, footprints.filterNotNull(), parent, manager)
+        return validateVolumes(draft, footprints.filterNotNull(), parent, manager)
     }
 
-    private fun saveValidatedAirVolume(
+    private fun validateVolumes(
         draft: StallRegionDraft,
         footprints: List<ProtectedPolygonalRegion>,
         parent: ProtectedRegion,
         manager: RegionManager,
     ): String? {
-        val scannedBlocks = scanAirVolume(draft, footprints)
+        val world = Bukkit.getWorld(draft.world) ?: return "stall_region.world_missing"
+        val polygons = draft.layers.zip(footprints).toMap()
+        val contains: (StallRegionLayer, Int, Int) -> Boolean = { layer, x, z ->
+            polygons.getValue(layer).contains(BlockVector3.at(x, requireNotNull(layer.floorY) + 1, z))
+        }
+        val scannedBlocks = StallAirVolumeScanner.scan(
+            draft.layers, requireNotNull(draft.topY), MAX_BLOCKS, contains,
+            isAir = { x, y, z -> world.getBlockAt(x, y, z).type.isAir },
+        )
         if (scannedBlocks.isEmpty()) return "stall_region.no_air"
         if (scannedBlocks.size > MAX_BLOCKS) return "stall_region.volume_limit"
         val trim = StallRegionOverlap.trimOverlaps(
             draft.id, config.market.regionPrefix, config.market.parentRegion, scannedBlocks, manager.regions.values,
         )
         if (trim.blocks.isEmpty()) return "stall_region.all_overlapping"
-        val boxes = StallAirVolumeGeometry.cuboids(trim.blocks)
+        val editable = StallAirVolumeScanner.editableFloor(draft.layers, trim.blocks, contains) { x, y, z ->
+            world.getBlockAt(x, y, z).type.isSolid
+        }
+        if (trim.blocks.size + editable.size > MAX_BLOCKS) return "stall_region.volume_limit"
+        val air = StallAirVolumeGeometry.cuboids(trim.blocks)
+        val floor = StallAirVolumeGeometry.cuboids(editable)
+        val boxes = air + floor
         return when {
-            boxes.isEmpty() || boxes.size > MAX_CUBOIDS -> "stall_region.shape_limit"
+            boxes.size > MAX_CUBOIDS -> "stall_region.shape_limit"
             !allBoxesInsideParent(boxes, parent) -> "stall_region.outside_parent"
             overlapsAnotherStall(draft, boxes, manager) -> "stall_region.overlap"
             else -> {
-                draft.airVolume = boxes
+                draft.airVolume = air
+                draft.floorVolume = floor
                 draft.overlapTrimmedBlocks = trim.removedBlocks
                 null
             }
@@ -126,19 +141,6 @@ internal class StallRegionWorldGuardWriter(
         return estimated <= MAX_BLOCKS
     }
 
-    private fun scanAirVolume(draft: StallRegionDraft, polygons: List<ProtectedPolygonalRegion>): List<StallAirBlock> {
-        val world = Bukkit.getWorld(draft.world) ?: return emptyList()
-        val top = requireNotNull(draft.topY)
-        return StallAirVolumeScanner.scan(
-            draft.layers, top, MAX_BLOCKS,
-            contains = { layer, x, z ->
-                val index = draft.layers.indexOf(layer)
-                polygons[index].contains(BlockVector3.at(x, requireNotNull(layer.floorY) + 1, z))
-            },
-            isAir = { x, y, z -> world.getBlockAt(x, y, z).type.isAir },
-        )
-    }
-
     private fun allBoxesInsideParent(boxes: List<StallRegionBox>, parent: ProtectedRegion): Boolean =
         boxes.all { box ->
             (box.minX..box.maxX).all { x -> (box.minY..box.maxY).all { y ->
@@ -180,7 +182,9 @@ internal class StallRegionWorldGuardWriter(
             return SavePlanResult(error = "stall_region.parent_invalid")
         }
         root.priority = config.market.stallPriority
-        val pieces = draft.airVolume.mapIndexed { index, box -> createPiece(draft.id, index, box, parent, root) }
+        val pieces = (draft.airVolume + draft.floorVolume).mapIndexed { index, box ->
+            createPiece(draft.id, index, box, parent, root)
+        }
         if (pieces.any { it == null }) return SavePlanResult(error = "stall_region.parent_invalid")
         val oldRegions = listOfNotNull(oldRoot) + oldPieces
         return SavePlanResult(SavePlan(manager, oldRegions, root, pieces.filterNotNull()))

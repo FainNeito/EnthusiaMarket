@@ -238,3 +238,8 @@ The regression checks a sign and its container in different pieces of one stall,
 The previous player commands supported purchases, auction awards and sellback, with sellback deleting linked shops. The focused command, service and SQLite tests pass with both conversion directions. They cover original acquisition and paid-through fields, shop identity and values, old shop delegates, admin shops, guild leader authority, refundable prepayment, incompatible barter and region projection recovery after a guarded write loses a race. The mobile chat simulation covers confirmation in both directions and two rejection messages.
 
 Project-local EARS and state tooling were absent. In-game command registration and client acceptance remain pending. No server was changed during verification.
+
+
+## Editable stall floors (REQ-432)
+
+Previous scanner coverage starts at one block above each marked floor. The added regression covers independent elevations and excludes unsupported heights, areas outside the chosen floor outline, columns without immediately adjacent interior, and holes. The writer validates the combined air and floor pieces against the Market parent and other stalls and rechecks them at confirmation. Repository-local EARS and state helpers were absent. Native acceptance remains pending. The [interactive preview](previews/stall-ownership-floor.html) illustrates both levels and the protected layer below.

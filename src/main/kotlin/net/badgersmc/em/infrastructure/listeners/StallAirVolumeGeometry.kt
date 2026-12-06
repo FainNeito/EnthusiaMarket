@@ -36,6 +36,23 @@ internal object StallAirVolumeScanner {
         }
         return selected.toList()
     }
+
+    /** Include only the marked surface, with verified interior immediately above it. */
+    fun editableFloor(
+        layers: List<StallRegionLayer>,
+        verifiedAir: List<StallAirBlock>,
+        contains: (StallRegionLayer, Int, Int) -> Boolean,
+        isSolid: (Int, Int, Int) -> Boolean,
+    ): List<StallAirBlock> {
+        val byElevation = layers.groupBy { requireNotNull(it.floorY) }
+        return verifiedAir.mapNotNull { air ->
+            val y = air.y - 1
+            val outlines = byElevation[y] ?: return@mapNotNull null
+            air.copy(y = y).takeIf {
+                outlines.any { layer -> contains(layer, air.x, air.z) } && isSolid(air.x, y, air.z)
+            }
+        }.distinct()
+    }
 }
 
 /** Compresses a voxel set into disjoint cuboids without filling any gaps. */

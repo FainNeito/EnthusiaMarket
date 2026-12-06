@@ -946,3 +946,8 @@ WHEN a player creates a shop by filling in a wall sign or using the shop setup m
 ## REQ-430 - Stall ownership conversion
 
 WHEN the personal owner with guild shop management permission confirms a conversion THE SYSTEM SHALL transfer the stall to their own guild. WHEN the owning guild's leader confirms a conversion THE SYSTEM SHALL transfer it to that leader personally. THE SYSTEM SHALL preserve shop identity, stock, prices, paid-through time and rent rate, update stall and shop authority together, and enforce destination limits and existing moderation. IF the stall has an open sale, unsettled auction, refundable future rent, or a barter shop incompatible with the destination THE SYSTEM SHALL reject the conversion without changing ownership.
+
+
+## REQ-432 - Editable stall floors
+
+WHEN staff save a confirmed stall-region preview THE SYSTEM SHALL include the solid floor blocks at each explicitly marked floor elevation that are immediately beneath verified interior air in that floor outline. THE SYSTEM SHALL grant the usual stall build rights on those exact blocks. IF floors would extend beyond the Market parent or into a different stall THEN THE SYSTEM SHALL reject the preview without granting floor access. Floor blocks SHALL appear separately in the private preview, and a changed floor footprint SHALL require another confirmation.

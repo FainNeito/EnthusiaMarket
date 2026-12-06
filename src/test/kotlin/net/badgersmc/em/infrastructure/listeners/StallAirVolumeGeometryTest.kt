@@ -75,4 +75,29 @@ class StallAirVolumeGeometryTest {
             StallAirVolumeGeometry.cuboids(blocks).toSet(),
         )
     }
+
+    @Test
+    fun `editable floor follows each marked level and verified air immediately above solid blocks`() {
+        val ground = StallRegionLayer(floorY = 50)
+        val mezzanine = StallRegionLayer(floorY = 54)
+        val verifiedAir = listOf(
+            StallAirBlock(0, 51, 0),
+            StallAirBlock(0, 52, 0),
+            StallAirBlock(0, 55, 0),
+            StallAirBlock(1, 52, 0), // no verified interior immediately over the floor
+            StallAirBlock(2, 51, 0), // outside either marked outline
+            StallAirBlock(0, 51, 1), // a hole in the floor
+        )
+        val floor = StallAirVolumeScanner.editableFloor(
+            listOf(ground, mezzanine), verifiedAir,
+            contains = { _, x, _ -> x in 0..1 },
+            isSolid = { _, _, z -> z == 0 },
+        )
+
+        assertEquals(listOf(StallAirBlock(0, 50, 0), StallAirBlock(0, 54, 0)), floor)
+        assertEquals(listOf(
+            StallRegionBox(0, 50, 0, 0, 50, 0),
+            StallRegionBox(0, 54, 0, 0, 54, 0),
+        ), StallAirVolumeGeometry.cuboids(floor))
+    }
 }

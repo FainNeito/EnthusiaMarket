@@ -352,3 +352,10 @@ The sign-text handler and shop setup menu share a WorldGuard lookup. It maps app
 ## Stall ownership conversion (REQ-430)
 
 The command prepares a 30-second confirmation and checks the same tenancy, guild and destination again on confirmation. The SQL transaction changes ownership, prunes obsolete stall access and transfers non-admin shop authority. It retains shop IDs, locations, stock, values and historical records, and leaves the paid-through date and original acquisition untouched. Projection repair uses current persisted ownership if a guarded write loses the race. Existing refund calculation determines whether a future period could be refunded to the wrong owner.
+
+
+## Editable stall floors (REQ-432)
+
+The region editor uses each marked outline and its own Y elevation. It includes a solid surface block only inside that outline and only below air validated for this stall. Floor cuboids are separate from the air cuboids and use the same component IDs as other editable portions so WorldGuard roster synchronization, schematic restore, and overlap checks include them. White particles show air and gold particles show the floor. The floor is revalidated before saving.
+
+Earlier regions retain their saved shapes. Staff need to mark the intended floor outlines and save a fresh preview for each existing stall that should gain this access.

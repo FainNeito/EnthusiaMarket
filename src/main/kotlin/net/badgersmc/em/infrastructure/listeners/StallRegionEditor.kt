@@ -32,11 +32,13 @@ internal data class StallRegionDraft(
     val layers: MutableList<StallRegionLayer> = mutableListOf(StallRegionLayer()),
     var topY: Int? = null,
     var airVolume: List<StallRegionBox> = emptyList(),
+    var floorVolume: List<StallRegionBox> = emptyList(),
     var overlapTrimmedBlocks: Int = 0,
     var revision: Int = 0,
     var previewedRevision: Int? = null,
     var previewedAt: Instant? = null,
     var previewedAirVolume: List<StallRegionBox>? = null,
+    var previewedFloorVolume: List<StallRegionBox>? = null,
     var previewedTrimmedBlocks: Int? = null,
 )
 
@@ -120,11 +122,13 @@ class StallRegionEditor(
         val draft = drafts[player.uniqueId] ?: return "stall_region.not_editing"
         draft.clearPreview()
         draft.airVolume = emptyList()
+        draft.floorVolume = emptyList()
         draft.overlapTrimmedBlocks = 0
         writer.validate(draft)?.let { return it }
         draft.previewedRevision = draft.revision
         draft.previewedAt = Instant.now()
         draft.previewedAirVolume = draft.airVolume.toList()
+        draft.previewedFloorVolume = draft.floorVolume.toList()
         draft.previewedTrimmedBlocks = draft.overlapTrimmedBlocks
         renderer.render(player, draft, repeated = true)
         return "stall_region.previewed"
@@ -134,7 +138,9 @@ class StallRegionEditor(
         val draft = drafts[player.uniqueId] ?: return "stall_region.not_editing"
         if (!hasFreshPreview(draft)) return "stall_region.preview_required"
         writer.validate(draft)?.let { return it }
-        if (draft.airVolume != draft.previewedAirVolume || draft.overlapTrimmedBlocks != draft.previewedTrimmedBlocks) {
+        if (draft.airVolume != draft.previewedAirVolume || draft.floorVolume != draft.previewedFloorVolume ||
+            draft.overlapTrimmedBlocks != draft.previewedTrimmedBlocks
+        ) {
             draft.clearPreview()
             renderer.render(player, draft, repeated = true)
             return "stall_region.preview_changed"
@@ -260,6 +266,7 @@ private fun StallRegionDraft.invalidate() {
         revision++
         clearPreview()
         airVolume = emptyList()
+        floorVolume = emptyList()
         overlapTrimmedBlocks = 0
     }
 
@@ -267,5 +274,6 @@ private fun StallRegionDraft.clearPreview() {
         previewedRevision = null
         previewedAt = null
         previewedAirVolume = null
+        previewedFloorVolume = null
         previewedTrimmedBlocks = null
     }
