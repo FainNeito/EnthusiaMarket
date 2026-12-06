@@ -1348,3 +1348,10 @@ No repository-local EARS validator or SPEAR state helper was found; requirements
 - [x] Define which owners can convert and protect existing refundable rent.
 - [x] Add the confirmation command and preserve shops and tenancy through a guarded ownership change.
 - [ ] Verify player interaction on a running server after activation.
+
+
+## Guild bidding by personal stall owners (REQ-433)
+
+- [x] Enforce the rule before guild escrow and at settlement.
+- [x] Cover personal bidding, an eligible teammate, an on-sale tenancy and refund after a change in ownership.
+- [ ] Verify rejection and allowed teammate bids in game after activation.

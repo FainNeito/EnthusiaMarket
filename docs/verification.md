@@ -238,3 +238,8 @@ The regression checks a sign and its container in different pieces of one stall,
 The previous player commands supported purchases, auction awards and sellback, with sellback deleting linked shops. The focused command, service and SQLite tests pass with both conversion directions. They cover original acquisition and paid-through fields, shop identity and values, old shop delegates, admin shops, guild leader authority, refundable prepayment, incompatible barter and region projection recovery after a guarded write loses a race. The mobile chat simulation covers confirmation in both directions and two rejection messages.
 
 Project-local EARS and state tooling were absent. In-game command registration and client acceptance remain pending. No server was changed during verification.
+
+
+## Guild bidding by personal stall owners (REQ-433)
+
+The existing guild bid path checked guild authority and caps independently of the acting player's own stalls. Tests cover rejecting a personal owner before guild withdrawal, accepting a normal personal bid or a qualified teammate's guild bid, including seller-owned auctions, and paying the guild exactly one escrow refund if the nominee acquires a personal stall before settlement. Repository-local EARS and state helpers were absent. Production bids and balances were left unchanged during verification.
