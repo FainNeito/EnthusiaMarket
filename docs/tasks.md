@@ -1383,3 +1383,9 @@ No repository-local EARS validator or SPEAR state helper was found; requirements
 - [x] Reproduce the missing inspection route through the Paper command scanner.
 - [x] Add a scoped staff preview and log successful inspections.
 - [ ] Verify a blacklisted Helper, a staff member with the inspection grant, and a regular player on a running server after activation.
+
+## Staff Mode entry to blacklisted stalls (REQ-435)
+
+- [x] Reproduce denied movement with an active Staff Mode session.
+- [x] Check the live Staff session for entry through a confirmed blacklist.
+- [ ] Verify walk-in, teleport, and ejection when Staff Mode ends on the Market server after activation.
