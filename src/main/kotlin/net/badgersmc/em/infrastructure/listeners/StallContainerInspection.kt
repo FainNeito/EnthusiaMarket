@@ -5,10 +5,12 @@ import net.badgersmc.em.infrastructure.staff.StaffSessionAccess
 import net.badgersmc.em.interaction.MarketText
 import net.badgersmc.nexus.annotations.Component
 import net.kyori.adventure.text.Component as Text
+import net.kyori.adventure.text.event.ClickEvent
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.block.Block
+import org.bukkit.block.BlockState
 import org.bukkit.block.Container
 import org.bukkit.entity.Player
 import org.bukkit.event.Event
@@ -83,6 +85,45 @@ class StallContainerInspection(
 
     private fun mayUseClickInspection(player: Player): Boolean = isHelper(player) || StaffSessionAccess.isActive(player)
 
+    fun listContainers(player: Player, stallId: String, page: Int = 1) {
+        if (!canInspect(player)) {
+            player.sendMessage(Text.text("You do not have permission to inspect stalls.", MarketText.error))
+            return
+        }
+        val stall = index.cached(stallId)?.takeIf { index.isFresh(stallId) }
+        val world = stall?.let { plugin.server.getWorld(it.world) }
+        if (stall == null || world == null || !safeStallId.matches(stall.id.value)) {
+            player.sendMessage(Text.text("That stall is unavailable.", MarketText.error))
+            return
+        }
+        val bounds = regions.inspectionBounds(world, stall)
+        val containers = world.loadedChunks.asSequence()
+            .filter { chunk -> bounds.any { chunk.x in (it.minX shr 4)..(it.maxX shr 4) && chunk.z in (it.minZ shr 4)..(it.maxZ shr 4) } }
+            .flatMap { it.getTileEntities(false).asSequence() }
+            .filter { block -> block.type in inspectableMaterials && bounds.any {
+                block.x in it.minX..it.maxX && block.y in it.minY..it.maxY && block.z in it.minZ..it.maxZ
+            } }
+            .filter { regions.at(it.location).singleOrNull()?.id == stall.id }
+            .sortedWith(compareBy(BlockState::getY, BlockState::getX, BlockState::getZ)).toList()
+        val pages = containers.chunked(PAGE_SIZE)
+        if (pages.isEmpty()) {
+            player.sendMessage(Text.text("No loaded chests or barrels found in ${stall.id.value}.", MarketText.cream))
+            return
+        }
+        val current = page.coerceIn(1, pages.size)
+        player.sendMessage(Text.text("${stall.id.value} containers • $current/${pages.size}", MarketText.gold))
+        for (block in pages[current - 1]) {
+            val label = if (block.type == Material.BARREL) "Barrel" else "Chest"
+            player.sendMessage(Text.text("$label at ${block.x}, ${block.y}, ${block.z} • Inspect", MarketText.cream)
+                .clickEvent(ClickEvent.runCommand("/stallaccess inspect ${stall.id.value} ${block.x} ${block.y} ${block.z}")))
+        }
+        if (current > 1) player.sendMessage(pageLink("Previous page", stall.id.value, current - 1))
+        if (current < pages.size) player.sendMessage(pageLink("Next page", stall.id.value, current + 1))
+    }
+
+    private fun pageLink(label: String, stallId: String, page: Int): Text = Text.text(label, MarketText.gold)
+        .clickEvent(ClickEvent.runCommand("/stallaccess containers page $stallId $page"))
+
     fun inspect(player: Player, stallId: String, x: Int, y: Int, z: Int) {
         if (!canInspect(player)) {
             player.sendMessage(Text.text("You do not have permission to inspect stalls.", MarketText.error))
@@ -152,12 +193,14 @@ class StallContainerInspection(
 
     companion object {
         private val inspectionHandlers = listOf(InventoryClickEvent.getHandlerList(), InventoryDragEvent.getHandlerList())
+        private const val PAGE_SIZE = 8
+        private val safeStallId = Regex("[A-Za-z0-9_.-]+")
         private val staffToolKey = NamespacedKey.fromString("enthusiastaff:staff_tool")!!
         private val inspectableMaterials = setOf(Material.CHEST, Material.TRAPPED_CHEST, Material.BARREL)
 
         internal fun canInspect(player: Player): Boolean =
             player.hasPermission("enthusiamarket.staff.inspect") ||
-                player.hasPermission("enthusiamarket.admin") || isHelper(player)
+                player.hasPermission("enthusiamarket.admin") || isHelper(player) || StaffSessionAccess.isActive(player)
 
         private fun isHelper(player: Player): Boolean =
             player.hasPermission("enthusiastaff.identity.helper") ||

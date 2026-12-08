@@ -29,7 +29,9 @@
   <div class="actions">
     <button id="toggle" type="button" aria-pressed="false">Inspection mode off</button>
     <button id="open" type="button">Right-click barrel</button>
+    <button id="list" type="button">List stall containers</button>
   </div>
+  <section id="picker" class="inventory" hidden><h2>stall24 containers</h2><button id="hidden-barrel" type="button">Barrel behind the door • Inspect</button></section>
   <section class="inventory" id="inventory" hidden><h2 id="title">Barrel</h2><div class="slots" id="slots" aria-label="Example barrel contents"></div></section>
   <p id="result" role="status">Use <code>/stallaccess inspectmode</code> to switch modes in-game.</p>
 </main>
@@ -39,6 +41,7 @@
   const inventory = document.querySelector('#inventory');
   const title = document.querySelector('#title');
   const result = document.querySelector('#result');
+  const picker = document.querySelector('#picker');
   let enabled = false;
   const slots = document.querySelector('#slots');
   for (let i = 0; i < 27; i++) {
@@ -51,6 +54,7 @@
     toggle.textContent = `Inspection mode ${enabled ? 'on' : 'off'}`;
     toggle.setAttribute('aria-pressed', String(enabled));
     inventory.hidden = true;
+    picker.hidden = true;
   }
   role.addEventListener('change', () => { enabled = false; result.textContent = ''; render(); });
   toggle.addEventListener('click', () => {
@@ -66,6 +70,20 @@
     inventory.hidden = false;
     title.textContent = enabled ? 'Stall stall24 • Read-only' : 'Barrel';
     result.textContent = enabled ? 'A read-only snapshot opened and the inspection was logged.' : 'Normal interaction continues under the player’s usual stall permissions.';
+  });
+  document.querySelector('#list').addEventListener('click', () => {
+    if (role.selectedIndex === 2) {
+      result.textContent = 'Stall inspection requires Staff Mode or inspection permission.';
+      return;
+    }
+    inventory.hidden = true;
+    picker.hidden = false;
+    result.textContent = 'Use /stallaccess containers stall24 to list loaded containers.';
+  });
+  document.querySelector('#hidden-barrel').addEventListener('click', () => {
+    inventory.hidden = false;
+    title.textContent = 'Stall stall24 • Read-only';
+    result.textContent = 'The barrel snapshot opened and the inspection was logged.';
   });
 </script>
 </html>

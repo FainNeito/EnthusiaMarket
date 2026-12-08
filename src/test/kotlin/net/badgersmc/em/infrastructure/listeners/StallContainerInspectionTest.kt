@@ -276,6 +276,40 @@ class StallContainerInspectionTest {
         verify(exactly = 0) { click.setUseInteractedBlock(any()); player.openInventory(any<Inventory>()) }
     }
 
+    @Test fun `helper can list a barrel without line of sight and exclude an overlapping stall`() {
+        every { player.hasPermission("enthusiastaff.rank.helper") } returns true
+        val chunk = mockk<org.bukkit.Chunk>()
+        every { chunk.x } returns -1
+        every { chunk.z } returns 6
+        every { world.loadedChunks } returns arrayOf(chunk)
+        every { regions.inspectionBounds(world, stall) } returns listOf(
+            net.badgersmc.em.domain.ports.RegionProvider.RegionBounds(-12, 62, 101, -4, 68, 108),
+        )
+        val barrel = mockk<org.bukkit.block.BlockState>()
+        every { barrel.type } returns Material.BARREL
+        every { barrel.x } returns -7
+        every { barrel.y } returns 64
+        every { barrel.z } returns 105
+        every { barrel.location } returns location
+        val overlap = mockk<org.bukkit.block.BlockState>()
+        val overlapLocation = Location(world, -6.0, 64.0, 105.0)
+        every { overlap.type } returns Material.CHEST
+        every { overlap.x } returns -6
+        every { overlap.y } returns 64
+        every { overlap.z } returns 105
+        every { overlap.location } returns overlapLocation
+        every { regions.at(overlapLocation) } returns listOf(stall, stall.copy(id = StallId("stall25")))
+        every { chunk.getTileEntities(false) } returns arrayOf(barrel, overlap)
+        val messages = mutableListOf<Component>()
+        every { player.sendMessage(capture(messages)) } returns Unit
+
+        inspection.listContainers(player, "stall24")
+
+        kotlin.test.assertEquals(listOf(net.kyori.adventure.text.event.ClickEvent.runCommand("/stallaccess inspect stall24 -7 64 105")),
+            messages.mapNotNull { it.clickEvent() })
+        verify(exactly = 0) { player.openInventory(any<Inventory>()); container.snapshotInventory }
+    }
+
     private fun blockClick(hand: EquipmentSlot = EquipmentSlot.HAND): PlayerInteractEvent = mockk(relaxed = true) {
         every { action } returns Action.RIGHT_CLICK_BLOCK
         every { player } returns this@StallContainerInspectionTest.player

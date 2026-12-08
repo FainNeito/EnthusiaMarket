@@ -58,3 +58,9 @@ Staff with an active EnthusiaStaff session on the Market server can walk or tele
 Click inspection opens the same detached, read-only inventory and records the same successful-open audit line as the coordinate command. Its interaction denies both normal container use and item use. The off-hand event cannot open a second snapshot. Clicks outside stalls and ordinary clicks while the toggle is off follow their existing rules.
 
 The baseline accepted coordinates through the command only. Review of EnthusiaStaff's dispatcher showed that tagged tools can act even when a block click is denied, so click inspection leaves those items with Staff. All 23 focused tests passed. Coverage includes command registration, Helper and active Staff Mode access, turning the toggle off, logout, session loss, duplicate hand events, overlapping regions, the Staff tool boundary, and the existing read-only guards. Local Gradle used the Gson classpath-ordering init script. No project-local EARS validator was present. The mobile simulation was exercised at 390 pixels. Native player acceptance remains pending.
+
+## Containers behind doors
+
+`/stallaccess containers <stall>` lists the loaded chests and barrels belonging exclusively to that stall, including containers behind doors. Select **Inspect** to open the same read-only, audited snapshot. The list shows eight entries per page with links to continue. Selection rechecks permission, the stall, the block type, and chunk availability. Searching never loads chunks or opens doors. Active Staff Mode sessions and the coordinate command's existing permissions can use this list.
+
+All 27 focused tests passed after adding the list, including command routing and a Helper lookup that emits a link for a barrel without opening any inventory and excludes an overlapping chest. The updated mobile simulation verified listing and inspecting a barrel behind a door. Native client verification remains pending.

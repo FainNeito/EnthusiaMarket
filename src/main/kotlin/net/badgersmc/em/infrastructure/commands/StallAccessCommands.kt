@@ -30,6 +30,14 @@ class StallAccessCommands(
     @Subcommand("inspectmode")
     fun inspectMode(@Context player: Player) = inspection.toggle(player)
 
+    @Subcommand("containers")
+    fun containers(@Context player: Player, @Arg("stall") @Suggests("inspectableStalls") id: String) =
+        inspection.listContainers(player, id)
+
+    @Subcommand("containers page")
+    fun containersPage(@Context player: Player, @Arg("stall") @Suggests("inspectableStalls") id: String, @Arg("page") page: Int) =
+        inspection.listContainers(player, id, page)
+
     @Subcommand("inspect")
     fun inspect(
         @Context player: Player,
