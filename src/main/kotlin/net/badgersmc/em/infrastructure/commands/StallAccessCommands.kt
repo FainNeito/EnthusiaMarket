@@ -27,6 +27,9 @@ class StallAccessCommands(
     private val projection: StallAccessProjection,
     private val inspection: StallContainerInspection,
 ) {
+    @Subcommand("inspectmode")
+    fun inspectMode(@Context player: Player) = inspection.toggle(player)
+
     @Subcommand("inspect")
     fun inspect(
         @Context player: Player,
