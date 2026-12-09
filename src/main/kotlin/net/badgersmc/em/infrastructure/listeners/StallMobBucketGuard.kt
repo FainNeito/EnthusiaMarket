@@ -17,6 +17,9 @@ import net.badgersmc.em.infrastructure.worldguard.StallRegionComponentId
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
+import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
+import org.bukkit.block.data.Waterlogged
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.Tameable
 import org.bukkit.event.EventHandler
@@ -37,11 +40,10 @@ internal class StallMobBucketGuard(
     private var pending: Release? = null
 
     private data class Release(
-        val tick: Int, val world: UUID, val x: Int, val y: Int, val z: Int, val type: EntityType, val actor: UUID,
+        val tick: Int, val targets: List<Block>, val type: EntityType, val actor: UUID,
     ) {
         fun matches(location: Location, entityType: EntityType) =
-            tick == Bukkit.getCurrentTick() && world == location.world?.uid &&
-                x == location.blockX && y == location.blockY && z == location.blockZ && type == entityType
+            tick == Bukkit.getCurrentTick() && type == entityType && targets.any { it == location.block }
     }
 
     fun sync(stall: Stall) {
@@ -87,20 +89,29 @@ internal class StallMobBucketGuard(
         owned.remove(overlay.id)
     }
 
+    private fun editableStallAt(location: Location): String? {
+        val world = location.world ?: return null
+        return footprints.regionAt(world.name, location.blockX, location.blockY, location.blockZ)
+    }
+
     private fun permitted(location: Location, actor: UUID): Boolean {
-        val world = location.world ?: return false
         val stalls = regions.at(location)
-        return stalls.isNotEmpty() &&
-            footprints.regionAt(world.name, location.blockX, location.blockY, location.blockZ) != null &&
+        return stalls.isNotEmpty() && editableStallAt(location) != null &&
             stalls.all { settings.mayReleaseMobBucket(it, actor) }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun checkBucket(event: PlayerBucketEmptyEvent) {
         val type = bucketEntities[event.bucket] ?: return
-        val location = event.block.location
-        if (regions.at(location).isEmpty()) return
-        if (!permitted(location, event.player.uniqueId) || !worldGuardAllowsSpawn(location, type)) event.isCancelled = true
+        val fluid = event.block.location
+        val targets = spawnTargets(event).map(Block::getLocation)
+        if (regions.at(fluid).isEmpty() && targets.all { regions.at(it).isEmpty() }) return
+        val actor = event.player.uniqueId
+        val stall = editableStallAt(fluid)
+        if (stall == null || !permitted(fluid, actor) ||
+            targets.any { editableStallAt(it) != stall || !permitted(it, actor) } ||
+            targets.any { !worldGuardAllowsSpawn(it, type) }
+        ) event.isCancelled = true
     }
 
     private fun worldGuardAllowsSpawn(location: Location, type: EntityType): Boolean {
@@ -120,10 +131,10 @@ internal class StallMobBucketGuard(
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun rememberBucket(event: PlayerBucketEmptyEvent) {
         val type = bucketEntities[event.bucket] ?: return
-        val block = event.block
+        val targets = spawnTargets(event)
         val actor = event.player.uniqueId
-        if (permitted(block.location, actor)) {
-            pending = Release(Bukkit.getCurrentTick(), block.world.uid, block.x, block.y, block.z, type, actor)
+        if (targets.any { permitted(it.location, actor) }) {
+            pending = Release(Bukkit.getCurrentTick(), targets, type, actor)
         }
     }
 
@@ -166,6 +177,24 @@ internal class StallMobBucketGuard(
 
     companion object {
         private const val PREFIX = "em_mob_bucket_"
+        // These liquid containers have no Bukkit Waterlogged property.
+        private val aquaticContainers = setOf(Material.KELP, Material.KELP_PLANT, Material.SEAGRASS, Material.TALL_SEAGRASS)
+
+        private fun spawnTargets(event: PlayerBucketEmptyEvent): List<Block> {
+            val block = spawnBlock(event)
+            // A collision at the top of the spawn block can raise the mob into the block above.
+            return if (block.collisionShape.boundingBoxes.any { it.maxY >= 1.0 })
+                listOf(block, block.getRelative(BlockFace.UP)) else listOf(block)
+        }
+
+        internal fun spawnBlock(event: PlayerBucketEmptyEvent): Block {
+            if (event.bucket == Material.SULFUR_CUBE_BUCKET) return event.block
+            val clicked = event.blockClicked
+            // Paper tries the clicked liquid container first. If fluid falls back to
+            // the adjacent block, the mob still spawns at that original target.
+            return if (clicked.type in aquaticContainers || clicked.blockData is Waterlogged) clicked else event.block
+        }
+
         internal val bucketEntities = mapOf(
             Material.AXOLOTL_BUCKET to EntityType.AXOLOTL,
             Material.COD_BUCKET to EntityType.COD,

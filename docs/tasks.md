@@ -1396,3 +1396,5 @@ No repository-local EARS validator or SPEAR state helper was found; requirements
 - [x] Filter player releases by current owner or guild stock rights and editable stall interior.
 - [x] Keep the original WorldGuard spawn policy for unpaired spawns and check stall caps before emptying.
 - [ ] Verify the player-click flow on a staging client before activation.
+
+- [x] Reproduce the waterlogged split at a stall wall and verify both wall directions, in-stall release and collision lift with the corrected policy.

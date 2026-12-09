@@ -978,4 +978,4 @@ WHEN EnthusiaStaff confirms an active Staff Mode session for a player on the Mar
 
 When an active stall owner empties a mob bucket into that stall's editable interior, Market shall allow the release by default. When a stall manager turns off Owner mob buckets in /stallaccess settings, Market shall block the release before the bucket is emptied. Guild stall releases require the existing guild stock-edit authority. Visitors, allies, and trusted personal stall members gain no bucket release permission.
 
-Market shall preserve ordinary WorldGuard mob restrictions and existing stall entity caps. The WorldGuard exception shall apply only to a Paper BUCKET spawn paired with a permitted player interaction at the same block and tick.
+Market shall preserve ordinary WorldGuard mob restrictions and existing stall entity caps. The WorldGuard exception shall apply only to a Paper BUCKET spawn paired with a permitted player interaction at the same spawn block and tick. When a waterlogged block sends water to an adjacent block, both destinations shall be authorized within the same editable stall before the bucket empties.
