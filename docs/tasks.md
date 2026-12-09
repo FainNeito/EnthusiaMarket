@@ -1389,3 +1389,10 @@ No repository-local EARS validator or SPEAR state helper was found; requirements
 - [x] Reproduce denied movement with an active Staff Mode session.
 - [x] Check the live Staff session for entry through a confirmed blacklist.
 - [ ] Verify walk-in, teleport, and ejection when Staff Mode ends on the Market server after activation.
+
+## REQ-436 - Owner mob buckets
+
+- [x] Add and persist the default-on setting under /stallaccess settings.
+- [x] Filter player releases by current owner or guild stock rights and editable stall interior.
+- [x] Keep the original WorldGuard spawn policy for unpaired spawns and check stall caps before emptying.
+- [ ] Verify the player-click flow on a staging client before activation.
