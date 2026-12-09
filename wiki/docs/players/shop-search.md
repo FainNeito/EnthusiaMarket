@@ -48,6 +48,19 @@ Type part of an enchantment name and press Tab to complete it. Type a space afte
 
 Market checks the enchantments stored on the book, including books inside searchable shulkers and bundles. Use the `enchant:` prefix to search only books when an enchantment name also matches an item name or prefix. Use `item:enchanted_book` to find all enchanted books.
 
+### Potions
+
+Search by potion name, optionally followed by its level. Use `potion:` to search only for potions. You can also specify `splash`, `lingering`, or `drinkable` before the name.
+
+```text
+/finditem Strength II
+/finditem potion:splash strength 2
+/finditem potion:extended strength
+```
+
+Potion searches include items inside searchable shulkers and bundles. Potion shop signs show the potion name and level, such as **Strength II**.
+
+
 ## Filter by direction
 
 Click **Shop Type** (the hopper in the top row) to cycle through:
