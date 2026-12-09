@@ -60,6 +60,18 @@ Search by potion name, optionally followed by its level. Use `potion:` to search
 
 Potion searches include items inside searchable shulkers and bundles. Potion shop signs show the potion name and level, such as **Strength II**.
 
+## Music discs
+
+Search by track title or use `disc:` to match only a music disc. The numbered discs can also be searched by title.
+
+```text
+/finditem Pigstep
+/finditem disc:creator (music box)
+/finditem disc:5
+```
+
+The shop sign displays the track title. Long titles may be shortened to fit.
+
 ## Filter by direction
 
 Click **Shop Type** (the hopper in the top row) to cycle through:

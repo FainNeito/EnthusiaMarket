@@ -1,6 +1,7 @@
 package net.badgersmc.em.interaction
 
 import net.badgersmc.em.application.EnchantmentText
+import net.badgersmc.em.application.MusicDiscTitle
 import net.badgersmc.em.application.ShopSignRenderer
 import net.badgersmc.em.domain.shop.SignDirection
 import net.kyori.adventure.text.Component
@@ -27,7 +28,9 @@ internal fun ShopSignRenderer.linesForItem(
         }
     }
     val potionLabel = (meta as? PotionMeta)?.let(::potionSignLabel)
-    return lines(direction, item?.type?.name?.lowercase() ?: fallback, amount, cost, meta?.displayName(), label ?: potionLabel)
+    val material = item?.type?.name
+    val compactLabel = label ?: potionLabel ?: material?.let(MusicDiscTitle::signLabel)
+    return lines(direction, material?.lowercase() ?: fallback, amount, cost, meta?.displayName(), compactLabel)
 }
 
 private fun potionSignLabel(meta: PotionMeta): ShopSignRenderer.CompactItemLabel {
