@@ -64,3 +64,7 @@ The baseline accepted coordinates through the command only. Review of EnthusiaSt
 `/stallaccess containers <stall>` lists the loaded chests and barrels belonging exclusively to that stall, including containers behind doors. Select **Inspect** to open the same read-only, audited snapshot. The list shows eight entries per page with links to continue. Selection rechecks permission, the stall, the block type, and chunk availability. Searching never loads chunks or opens doors. Active Staff Mode sessions and the coordinate command's existing permissions can use this list.
 
 All 27 focused tests passed after adding the list, including command routing and a Helper lookup that emits a link for a barrel without opening any inventory and excludes an overlapping chest. The updated mobile simulation verified listing and inspecting a barrel behind a door. Native client verification remains pending.
+
+### Manager blacklist feedback
+
+When an edit would blacklist a current stall manager, the service shall refuse it before saving and the player shall receive the localized denial. This expected refusal shall not be logged as an uncertain settings save. Unexpected failures shall retain the existing warning and safe player message. Tests cover the refusal, persistence of the previous blacklist, localized feedback and preservation of genuine failure logging.
