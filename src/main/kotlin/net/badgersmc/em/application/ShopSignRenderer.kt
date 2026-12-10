@@ -33,6 +33,7 @@ class ShopSignRenderer {
         costDisplay: String,
         displayName: Component? = null,
         compactLabel: CompactItemLabel? = null,
+        headerOverride: Component? = null,
     ): List<Component> {
         val headerTag = when (direction) {
             SignDirection.BUY -> "#FFCF1F"
@@ -43,7 +44,9 @@ class ShopSignRenderer {
         val quantity = "${sellAmount}x "
         val quantityWidth = quantity.sumOf { glyphWidth(it.code, bold = false) }
         val detail = compactLabel?.headerDetail?.takeIf { it.isNotEmpty() }?.let { " $it" }.orEmpty()
-        val headerWidth = ("[${direction.name}]$detail").sumOf { glyphWidth(it.code, bold = false) }
+        val headerText = headerOverride?.let { PlainTextComponentSerializer.plainText().serialize(it) }
+            ?: "[${direction.name}]"
+        val headerWidth = (headerText + detail).sumOf { glyphWidth(it.code, bold = false) }
         val moveQuantity = compactLabel?.moveQuantityToFit == true &&
             headerWidth + quantityWidth <= WALL_SIGN_WIDTH &&
             (compactLabel.name + compactLabel.suffix).sumOf { enchantmentGlyphWidth(it.code, false) } >
@@ -62,7 +65,7 @@ class ShopSignRenderer {
         val safeDir = minimessage.escapeTags(direction.name)
         val header = if (moveQuantity) "$detail ${quantity.trimEnd()}" else detail
         return listOf(
-            minimessage.deserialize("$shadow<$headerTag>[$safeDir]</$headerTag></shadow>")
+            (headerOverride ?: minimessage.deserialize("$shadow<$headerTag>[$safeDir]</$headerTag></shadow>"))
                 .append(Component.text(header, MarketText.cream)),
             if (moveQuantity) itemName else minimessage.deserialize("$shadow<#FFF6E0>${quantity}</#FFF6E0></shadow>")
                 .append(itemName),

@@ -16,6 +16,7 @@ internal fun ShopSignRenderer.linesForItem(
     amount: Int,
     cost: String,
     fallback: String = "?",
+    headerOverride: Component? = null,
 ): List<Component> {
     val meta = item?.itemMeta
     val label = (meta as? EnchantmentStorageMeta)?.let { book ->
@@ -32,7 +33,7 @@ internal fun ShopSignRenderer.linesForItem(
     val potionLabel = (meta as? PotionMeta)?.takeIf { displayName == null }?.let(::potionSignLabel)
     val material = item?.type?.name
     val compactLabel = label ?: potionLabel ?: material?.let(MusicDiscTitle::signLabel)
-    return lines(direction, material?.lowercase() ?: fallback, amount, cost, displayName, compactLabel)
+    return lines(direction, material?.lowercase() ?: fallback, amount, cost, displayName, compactLabel, headerOverride)
 }
 
 private fun potionSignLabel(meta: PotionMeta): ShopSignRenderer.CompactItemLabel {

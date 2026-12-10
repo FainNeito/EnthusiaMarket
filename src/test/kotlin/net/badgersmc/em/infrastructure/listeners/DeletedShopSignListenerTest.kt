@@ -27,7 +27,7 @@ class DeletedShopSignListenerTest {
     private val listener = DeletedShopSignListener(shops)
 
     @ParameterizedTest
-    @ValueSource(strings = ["[SELL]", "[SELL] Long", "[SELL] 1x", "[SELL] Long 1x"])
+    @ValueSource(strings = ["[SELL]", "[SELL] Long", "[SELL] 1x", "[SELL] Long 7x"])
     fun `delete blanks only the front of the listing`(header: String) {
         val block = mockk<Block>()
         val sign = mockk<Sign>(relaxed = true)
