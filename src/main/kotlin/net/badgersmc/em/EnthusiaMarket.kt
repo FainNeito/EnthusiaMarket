@@ -176,6 +176,7 @@ open class EnthusiaMarket : JavaPlugin() {
             ctx.getBean(net.badgersmc.em.infrastructure.listeners.StallAccessRegions::class),
             ctx.getBean(net.badgersmc.em.domain.ports.RegionProvider::class),
             accessSettings,
+            cfg.market.parentRegion,
         )
         ctx.registerBean("stallMobBucketGuard", net.badgersmc.em.infrastructure.listeners.StallMobBucketGuard::class, mobBuckets)
         stallMobBucketGuard = mobBuckets
