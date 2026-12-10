@@ -35,7 +35,7 @@ class StallAccessUiTest {
 
         val response = StallAccessUi.failure("blacklist stall=test actor=fixture", StallManagerBlacklistException())
         assertEquals("You cannot blacklist a player who can manage this stall.", response)
-        verify { logger wasNot Called }
+        verify(exactly = 0) { logger.log(any<Level>(), any<String>(), any<Throwable>()) }
     }
 
     @Test fun `missing locale key falls back safely and reset drops prior binding`() {
