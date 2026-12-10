@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PotionSignSearchTest {
     private val search = ShopSearchService()
@@ -34,6 +35,12 @@ class PotionSignSearchTest {
         assertEquals("[SELL] Long 1x", signName(potion(Material.SPLASH_POTION, PotionType.LONG_FIRE_RESISTANCE), line = 0))
         assertEquals("1x Invisibility", signName(potion(Material.SPLASH_POTION, PotionType.LONG_INVISIBILITY)))
         assertEquals("1x Runner", signName(potion(Material.SPLASH_POTION, PotionType.LONG_SWIFTNESS, Component.text("Runner"))))
+    }
+
+    @Test fun `very large quantities stay on the item line if the header would overflow`() {
+        val extended = potion(Material.SPLASH_POTION, PotionType.LONG_FIRE_RESISTANCE)
+        assertEquals("[SELL] Long", signName(extended, line = 0, amount = Int.MAX_VALUE))
+        assertTrue(signName(extended, amount = Int.MAX_VALUE).startsWith("${Int.MAX_VALUE}x "))
     }
 
     @Test fun `search respects level form duration and hidden shops`() {
@@ -57,8 +64,8 @@ class PotionSignSearchTest {
         assertNull(search.tickerMaterial("potion:splash strength 2"))
     }
 
-    private fun signName(item: ItemStack, line: Int = 1): String = PlainTextComponentSerializer.plainText()
-        .serialize(ShopSignRenderer().linesForItem(SignDirection.SELL, item, 1, "15")[line])
+    private fun signName(item: ItemStack, line: Int = 1, amount: Int = 1): String = PlainTextComponentSerializer.plainText()
+        .serialize(ShopSignRenderer().linesForItem(SignDirection.SELL, item, amount, "15")[line])
 
     private fun potion(material: Material, type: PotionType, name: Component? = null): ItemStack {
         val meta = mockk<PotionMeta> {
