@@ -14,8 +14,10 @@ internal object MusicDiscTitle {
         return MATERIAL_PREFIX + if (title == "CREATOR_BOX") "CREATOR_MUSIC_BOX" else title
     }
 
+    fun isDisc(materialName: String): Boolean = materialName.startsWith(MATERIAL_PREFIX)
+
     fun signLabel(materialName: String): ShopSignRenderer.CompactItemLabel? {
-        if (!materialName.startsWith(MATERIAL_PREFIX)) return null
+        if (!isDisc(materialName)) return null
         val key = materialName.removePrefix(MATERIAL_PREFIX)
         if (key == "CREATOR_MUSIC_BOX") return ShopSignRenderer.CompactItemLabel("Creator", " (Box)")
         val title = when (key) {

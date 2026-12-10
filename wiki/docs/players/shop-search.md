@@ -62,9 +62,11 @@ Potion searches include items inside searchable shulkers and bundles. Potion sho
 
 ## Music discs
 
-Search by track title or use `disc:` to match only a music disc. The numbered discs can also be searched by title.
+Use `/finditem Discs` to browse shops trading music discs, including discs in searchable shulkers or bundles. Tab completion offers **Discs**. Search by track title or use `disc:` to match a specific record, including numbered discs.
 
 ```text
+/finditem Discs
+/finditem category:Discs
 /finditem Pigstep
 /finditem disc:creator (music box)
 /finditem disc:5
@@ -98,6 +100,7 @@ Use `category:<name>` to select a defined group, or `item:<material>` for one ex
 | `food`, `farming` | Edible items; crops/seeds/growing supplies |
 | `ores`, `ore_blocks`, `materials` | Existing broad ore/resource group; ore blocks/ancient debris; crafting resources |
 | `potions`, `brewing`, `enchanting` | Potion items; ingredients/equipment; books/enchanting supplies |
+| `discs` | Complete music discs |
 | `storage`, `shulker` | Containers including bundles; all shulker-box colors |
 | `transport`, `workstations`, `drops` | Travel/rails; crafting/processing blocks; mob drops |
 
