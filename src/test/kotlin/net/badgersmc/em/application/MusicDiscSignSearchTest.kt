@@ -27,6 +27,8 @@ class MusicDiscSignSearchTest {
 
     @Test fun `search supports plain titles exact disc titles and old material names`() {
         assertNotNull(search.findMatch(true, ItemStack(Material.MUSIC_DISC_PIGSTEP), "Pigstep"))
+        assertNotNull(search.findMatch(true, ItemStack(Material.MUSIC_DISC_PIGSTEP), "Music Disc - Pigstep"))
+        assertNotNull(search.findMatch(true, ItemStack(Material.MUSIC_DISC_CREATOR_MUSIC_BOX), "Creator (Box)"))
         assertNotNull(search.findMatch(true, ItemStack(Material.MUSIC_DISC_5), "5"))
         assertNotNull(search.findMatch(true, ItemStack(Material.MUSIC_DISC_5), "disc:5"))
         assertNotNull(search.findMatch(true, ItemStack(Material.MUSIC_DISC_CREATOR_MUSIC_BOX), "disc:Creator (Music Box)"))
