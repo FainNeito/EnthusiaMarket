@@ -204,14 +204,12 @@ class ContainerStockListener(
             val costItem = ItemStackSerializer.deserialize(shop.costItem)
             "${shop.costAmount} ${costItem?.type?.name?.lowercase() ?: "item"}"
         } else shop.costAmount.toString()
-        signRenderer.linesForItem(shop.direction, item, shop.sellAmount, cost, fallback = "item")
+        val header = if (shop.direction == SignDirection.SELL) {
+            lang.msg(if (trades == 0) "sign_header.sell_out" else "sign_header.sell")
+        } else null
+        signRenderer.linesForItem(shop.direction, item, shop.sellAmount, cost, fallback = "item", headerOverride = header)
             .take(3).forEachIndexed { index, line -> state.line(index, line) }
         state.line(3, lang.msg("container_sign.stock_line", "trades" to trades))
-        // Red header when SELL shop is out of stock
-        if (shop.direction == SignDirection.SELL) {
-            val headerKey = if (trades == 0) "sign_header.sell_out" else "sign_header.sell"
-            state.line(0, lang.msg(headerKey))
-        }
         state.update(false)
         lastRenderedShop[shop.id] = shop.copy(stockCount = 0)
     }

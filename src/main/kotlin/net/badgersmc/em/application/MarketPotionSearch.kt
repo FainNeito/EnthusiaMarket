@@ -39,14 +39,14 @@ data class MarketPotionSearch internal constructor(
         internal fun canonical(name: String): String = aliases[name] ?: name
 
         internal fun parse(input: String): MarketPotionSearch? {
-            var term = input.trim().lowercase(Locale.ROOT).replace(separator, " ")
+            var term = input.lowercase(Locale.ROOT).replace(separator, " ").trim()
             val form = forms[term.substringBefore(' ')]
             if (form != null) term = term.substringAfter(' ', "")
-            term = term.removePrefix("potion of ")
+            term = term.removePrefix("potion of ").removeSuffix(" potion")
             val extendedPrefix = term.startsWith("long ") || term.startsWith("extended ")
-            val extendedSuffix = term.endsWith(" long")
+            val extendedSuffix = term.endsWith(" long") || term.endsWith(" (long)")
             if (extendedPrefix) term = term.substringAfter(' ')
-            if (extendedSuffix) term = term.removeSuffix(" long")
+            if (extendedSuffix) term = term.removeSuffix(" long").removeSuffix(" (long)")
             val suffix = levelSuffix.find(term)
             val level = suffix?.let { MarketSearchQuery.parseLevel(it.groupValues[1]) ?: return null }
             val name = term.substring(0, suffix?.range?.first ?: term.length).replace(' ', '_')

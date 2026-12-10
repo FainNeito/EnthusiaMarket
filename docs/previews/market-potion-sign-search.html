@@ -15,6 +15,7 @@
   li strong, li span, li small { display: block; }
   li strong { color: #ffcf1f; }
   li span { font-size: 1.1rem; }
+  li .detail { display: inline; color: #fff6e0; font-size: inherit; }
   li small { margin-top: .5rem; }
   code { overflow-wrap: anywhere; }
 </style>
@@ -23,23 +24,31 @@
   <label for="query">Try a /finditem search</label>
   <select id="query">
     <option value="all">Show all sample signs</option>
+    <option value="strength">strength</option>
     <option value="strong">Strength II</option>
+    <option value="speed">Speed Long</option>
+    <option value="resistance">Fire Resistance</option>
+    <option value="invisibility">Invisibility</option>
     <option value="splash">potion:splash strength II</option>
     <option value="extended">potion:extended strength</option>
     <option value="pigstep">Pigstep</option>
     <option value="creator">disc:creator (music box)</option>
     <option value="five">disc:5</option>
   </select>
-  <p id="result" aria-live="polite">6 sample signs</p>
+  <p id="result" aria-live="polite">10 sample signs</p>
   <ul id="shops">
-    <li data-match="strong splash"><strong>[SELL]</strong><span>1x Strength II</span><strong>15</strong><span>Stock: 50</span><small>Splash potion</small></li>
-    <li data-match="strong"><strong>[SELL]</strong><span>1x Strength II</span><strong>15</strong><span>Stock: 48</span><small>Drinkable potion</small></li>
-    <li data-match="extended"><strong>[SELL]</strong><span>1x Strength Long</span><strong>15</strong><span>Stock: 54</span><small>Drinkable potion</small></li>
+    <li data-match="strength strong splash"><strong>[SELL]</strong><span>1x Strength II</span><strong>15</strong><span>Stock: 50</span><small>Splash potion</small></li>
+    <li data-match="strength strong"><strong>[SELL]</strong><span>1x Strength II</span><strong>15</strong><span>Stock: 48</span><small>Drinkable potion</small></li>
+    <li data-match="strength extended"><strong>[SELL] <span class="detail">Long</span></strong><span>1x Strength</span><strong>15</strong><span>Stock: 54</span><small>Drinkable potion</small></li>
+    <li data-match="speed"><strong>[SELL] <span class="detail">Long</span></strong><span>1x Speed</span><strong>15</strong><span>Stock: 48</span><small>Splash potion</small></li>
+    <li data-match="resistance"><strong>[SELL] <span class="detail">Long 1x</span></strong><span>Fire Resistance</span><strong>15</strong><span>Stock: 54</span><small>Splash potion</small></li>
+    <li data-match="invisibility"><strong>[SELL] <span class="detail">Long</span></strong><span>1x Invisibility</span><strong>15</strong><span>Stock: 50</span><small>Splash potion</small></li>
+    <li data-match="speed"><strong>[SELL]</strong><span>1x Runner</span><strong>15</strong><span>Stock: 12</span><small>Renamed splash potion of long Swiftness</small></li>
     <li data-match="pigstep"><strong>[SELL]</strong><span>1x Pigstep</span><strong>5</strong><span>Stock: 27</span></li>
     <li data-match="creator"><strong>[SELL]</strong><span>1x Creator (Box)</span><strong>5</strong><span>Stock: 8</span></li>
     <li data-match="five"><strong>[SELL]</strong><span>1x 5</span><strong>5</strong><span>Stock: 3</span></li>
   </ul>
-  <p><small>Interactive preview with sample stock. Bottle type is shown below each sign for this preview.</small></p>
+  <p><small>Interactive simulation using sample shops. Bottle types below the signs are preview annotations.</small></p>
 </main>
 <script>
   const query = document.querySelector('#query');
@@ -51,7 +60,7 @@
       sample.hidden = query.value !== 'all' && !sample.dataset.match.split(' ').includes(query.value);
       if (!sample.hidden) matches += 1;
     }
-    result.textContent = query.value === 'all' ? '6 sample signs' : `${matches} matching ${matches === 1 ? 'shop' : 'shops'}`;
+    result.textContent = query.value === 'all' ? '10 sample signs' : `${matches} matching ${matches === 1 ? 'shop' : 'shops'}`;
   });
 </script>
 </html>
