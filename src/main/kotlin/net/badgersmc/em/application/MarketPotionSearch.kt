@@ -40,14 +40,14 @@ data class MarketPotionSearch internal constructor(
         internal fun canonical(name: String): String = aliases[name] ?: name
 
         internal fun parse(input: String): MarketPotionSearch? {
-            var term = input.trim().lowercase(Locale.ROOT).replace(separator, " ")
+            var term = input.lowercase(Locale.ROOT).replace(separator, " ").trim()
             val form = forms[term.substringBefore(' ')]
             if (form != null) term = term.substringAfter(' ', "")
-            term = term.removePrefix("potion of ")
+            term = term.removePrefix("potion of ").removeSuffix(" potion")
             val extendedPrefix = extendedPrefixes.any(term::startsWith)
-            val extendedSuffix = term.endsWith(" long")
+            val extendedSuffix = term.endsWith(" long") || term.endsWith(" (long)")
             if (extendedPrefix) term = term.substringAfter(' ')
-            return parseEffect(term.removeSuffix(" long"), form, extendedPrefix || extendedSuffix)
+            return parseEffect(term.removeSuffix(" long").removeSuffix(" (long)"), form, extendedPrefix || extendedSuffix)
         }
 
         private fun parseEffect(term: String, form: Material?, extendedOnly: Boolean): MarketPotionSearch? {

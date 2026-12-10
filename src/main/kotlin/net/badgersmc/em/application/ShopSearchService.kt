@@ -40,12 +40,11 @@ class ShopSearchService {
 
     fun findMatch(searchEnabled: Boolean, soldItem: ItemStack, query: MarketSearchQuery): Match? {
         if (!searchEnabled) return null
-        val potion = query.potion?.takeUnless { query.mode == MarketSearchQuery.Mode.AUTO && tickerMaterial(query) != null }
         var visited = 0
 
         fun search(item: ItemStack, depth: Int): Match? {
             if (visited++ >= MAX_ITEMS_SCANNED) return null
-            if (matchesQuery(item, query, potion)) {
+            if (matchesQuery(item, query)) {
                 return Match(item.type, depth > 0)
             }
             if (depth >= MAX_CONTAINER_DEPTH) return null
@@ -69,25 +68,25 @@ class ShopSearchService {
     fun tickerMaterial(query: MarketSearchQuery): Material? = query.tickerItem
         ?.let(Material::matchMaterial)?.takeIf { it.isItem }
 
-    private fun matchesQuery(item: ItemStack, query: MarketSearchQuery, potion: MarketPotionSearch?): Boolean =
+    private fun matchesQuery(item: ItemStack, query: MarketSearchQuery): Boolean =
         when (query.mode) {
             MarketSearchQuery.Mode.ITEM -> item.type.name == query.term
             MarketSearchQuery.Mode.CATEGORY -> SearchCategoryMaterials.matches(requireNotNull(query.category), item.type)
-            MarketSearchQuery.Mode.AUTO -> matchesAutomaticQuery(item, query, potion)
-            else -> matchesVariant(item, query, potion)
+            MarketSearchQuery.Mode.AUTO -> matchesAutomaticQuery(item, query)
+            else -> matchesVariant(item, query)
         }
 
-    private fun matchesVariant(item: ItemStack, query: MarketSearchQuery, potion: MarketPotionSearch?): Boolean =
+    private fun matchesVariant(item: ItemStack, query: MarketSearchQuery): Boolean =
         when (query.mode) {
             MarketSearchQuery.Mode.ENCHANTMENT -> matchesBook(item, query.bookEnchantment)
-            MarketSearchQuery.Mode.POTION -> potion?.matches(item) == true
+            MarketSearchQuery.Mode.POTION -> query.potion?.matches(item) == true
             MarketSearchQuery.Mode.DISC -> item.type.name == query.discMaterial
             else -> false
         }
 
-    private fun matchesAutomaticQuery(item: ItemStack, query: MarketSearchQuery, potion: MarketPotionSearch?): Boolean =
+    private fun matchesAutomaticQuery(item: ItemStack, query: MarketSearchQuery): Boolean =
         automaticMatch(item.type, query) || matchesBook(item, query.bookEnchantment) ||
-            item.type.name == query.discMaterial || potion?.matches(item) == true
+            item.type.name == query.discMaterial || query.potion?.matches(item) == true
 
     private fun matchesBook(item: ItemStack, filter: MarketSearchQuery.BookEnchantment?): Boolean {
         if (filter == null || item.type != Material.ENCHANTED_BOOK) return false

@@ -4,14 +4,14 @@ import java.util.Locale
 
 internal object MusicDiscTitle {
     private const val MATERIAL_PREFIX = "MUSIC_DISC_"
-    private val titleSeparators = Regex("""[\s_()]+""")
+    private val titleSeparators = Regex("""[\s_()–—-]+""")
     private val keyPattern = Regex("[A-Z0-9]+(?:_[A-Z0-9]+)*")
 
     fun materialName(term: String): String? {
         val title = term.uppercase(Locale.ROOT).replace(titleSeparators, "_").trim('_')
             .removePrefix(MATERIAL_PREFIX)
         if (!keyPattern.matches(title)) return null
-        return MATERIAL_PREFIX + title
+        return MATERIAL_PREFIX + if (title == "CREATOR_BOX") "CREATOR_MUSIC_BOX" else title
     }
 
     fun signLabel(materialName: String): ShopSignRenderer.CompactItemLabel? {
