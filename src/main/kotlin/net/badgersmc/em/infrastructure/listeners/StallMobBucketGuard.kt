@@ -4,10 +4,13 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldguard.WorldGuard
 import com.sk89q.worldguard.bukkit.util.Entities
 import com.sk89q.worldguard.config.WorldConfiguration
+import com.sk89q.worldguard.protection.ApplicableRegionSet
+import com.sk89q.worldguard.protection.FlagValueCalculator
 import com.sk89q.worldguard.protection.RegionResultSet
 import com.sk89q.worldguard.protection.flags.Flags
 import com.sk89q.worldguard.protection.flags.StateFlag
 import com.sk89q.worldguard.protection.managers.RegionManager
+import com.sk89q.worldguard.protection.regions.GlobalProtectedRegion
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
 import com.sk89q.worldguard.protection.regions.ProtectedPolygonalRegion
 import com.sk89q.worldguard.protection.regions.ProtectedRegion
@@ -37,6 +40,7 @@ internal class StallMobBucketGuard(
     private val regions: StallAccessRegions,
     private val footprints: RegionProvider,
     private val settings: StallAccessSettingsService,
+    private val marketRegion: String,
 ) : Listener, AutoCloseable {
     private val overlays = mutableMapOf<RegionManager, MutableMap<String, ProtectedRegion>>()
     private var pending: Release? = null
@@ -93,7 +97,7 @@ internal class StallMobBucketGuard(
             is ProtectedPolygonalRegion -> ProtectedPolygonalRegion(id, true, source.points, source.minimumPoint.y(), source.maximumPoint.y())
             else -> return null
         }
-        region.priority = source.priority
+        region.priority = overlayPriority(source, marketRegion)
         region.setFlag(Flags.PASSTHROUGH, StateFlag.State.ALLOW)
         region.setFlag(Flags.MOB_SPAWNING, StateFlag.State.ALLOW)
         return region
@@ -130,7 +134,7 @@ internal class StallMobBucketGuard(
         val stall = editableStallAt(fluid) ?: return false
         if (!permitted(fluid, actor)) return false
         if (targets.any { editableStallAt(it) != stall || !permitted(it, actor) }) return false
-        return targets.all { worldGuardAllowsSpawn(it, type) }
+        return targets.all { worldGuardAllowsSpawn(it, type, overlays) }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -192,6 +196,45 @@ internal class StallMobBucketGuard(
 
     companion object {
         private const val PREFIX = "em_mob_bucket_"
+        internal fun overlayPriority(source: ProtectedRegion, marketRegion: String): Int {
+            // A stall inherits the Market denial at the stall's own priority, where a tie denies.
+            val inheritedFrom = generateSequence(source.parent) { it.parent }
+                .firstOrNull { it.getFlag(Flags.MOB_SPAWNING) != null }
+            if (source.priority < Int.MAX_VALUE && source.getFlag(Flags.MOB_SPAWNING) == null &&
+                inheritedFrom?.id.equals(marketRegion, ignoreCase = true) &&
+                FlagValueCalculator.getEffectiveFlagOf(source, Flags.MOB_SPAWNING, null) == StateFlag.State.DENY
+            ) return source.priority + 1
+            return source.priority
+        }
+
+        internal fun preservesPeerSpawnDenials(
+            applicable: Set<ProtectedRegion>,
+            owned: Map<String, ProtectedRegion>,
+            global: ProtectedRegion?,
+        ): Boolean {
+            val byId = applicable.associateBy { it.id }
+            val lifted = applicable.mapNotNull { projection ->
+                if (owned[projection.id] !== projection) return@mapNotNull null
+                val source = byId[projection.id.removePrefix(PREFIX)] ?: return@mapNotNull null
+                if (projection.priority <= source.priority) return@mapNotNull null
+                source
+            }
+            if (lifted.isEmpty()) return true
+            // Check the same overlap at the original priorities, replacing only the inherited
+            // denial of each lifted stall. Independent regions still win ties in this view.
+            val sourceIds = lifted.mapTo(hashSetOf()) { it.id }
+            val replacements = lifted.associate { source ->
+                val id = PREFIX + source.id
+                id to GlobalProtectedRegion(id).apply {
+                    priority = source.priority
+                    setFlag(Flags.MOB_SPAWNING, StateFlag.State.ALLOW)
+                }
+            }
+            val policyView = applicable.asSequence().filterNot { it.id in sourceIds }
+                .map { replacements[it.id] ?: it }.toMutableList()
+            return RegionResultSet(policyView, global).testState(null, Flags.MOB_SPAWNING)
+        }
+
         // These liquid containers have no Bukkit Waterlogged property.
         private val aquaticContainers = setOf(Material.KELP, Material.KELP_PLANT, Material.SEAGRASS, Material.TALL_SEAGRASS)
 
@@ -225,13 +268,15 @@ internal class StallMobBucketGuard(
 private fun regionManager(world: World): RegionManager? =
     WorldGuard.getInstance().platform.regionContainer.get(BukkitAdapter.adapt(world))
 
-private fun worldGuardAllowsSpawn(location: Location, type: EntityType): Boolean {
+private fun worldGuardAllowsSpawn(
+    location: Location, type: EntityType, overlays: Map<RegionManager, Map<String, ProtectedRegion>>,
+): Boolean {
     val world = location.world ?: return false
     val global = WorldGuard.getInstance().platform.globalStateManager
     if (global.activityHaltToggle) return false
     val config = global.get(BukkitAdapter.adapt(world))
     if (worldBlocksType(config, type)) return false
-    return !checksRegionSpawns(global.useRegionsCreatureSpawnEvent, config) || regionAllowsSpawn(location, type)
+    return !checksRegionSpawns(global.useRegionsCreatureSpawnEvent, config) || regionAllowsSpawn(location, type, overlays)
 }
 
 private fun worldBlocksType(config: WorldConfiguration, type: EntityType): Boolean =
@@ -240,13 +285,21 @@ private fun worldBlocksType(config: WorldConfiguration, type: EntityType): Boole
 private fun checksRegionSpawns(enabled: Boolean, config: WorldConfiguration): Boolean =
     enabled && config.useRegions
 
-private fun regionAllowsSpawn(location: Location, type: EntityType): Boolean {
-    val platform = WorldGuard.getInstance().platform
-    val query = platform.regionContainer.createQuery().getApplicableRegions(BukkitAdapter.adapt(location))
-    if (!query.testState(null, Flags.MOB_SPAWNING)) return false
-    val entity = BukkitAdapter.adapt(type) ?: return true
-    return entity !in query.queryValue(null, Flags.DENY_SPAWN).orEmpty()
+private fun regionAllowsSpawn(
+    location: Location, type: EntityType, overlays: Map<RegionManager, Map<String, ProtectedRegion>>,
+): Boolean {
+    val container = WorldGuard.getInstance().platform.regionContainer
+    val query = container.createQuery().getApplicableRegions(BukkitAdapter.adapt(location))
+    if (!query.testState(null, Flags.MOB_SPAWNING) || regionBlocksType(query, type)) return false
+    val world = location.world ?: return false
+    val manager = container.get(BukkitAdapter.adapt(world)) ?: return true
+    return StallMobBucketGuard.preservesPeerSpawnDenials(
+        query.regions, overlays[manager].orEmpty(), manager.getRegion("__global__"),
+    )
 }
+
+private fun regionBlocksType(query: ApplicableRegionSet, type: EntityType): Boolean =
+    BukkitAdapter.adapt(type)?.let { it in query.queryValue(null, Flags.DENY_SPAWN).orEmpty() } == true
 
 private fun requiresOriginalSpawnPolicy(event: CreatureSpawnEvent, world: World): Boolean {
     val global = WorldGuard.getInstance().platform.globalStateManager
