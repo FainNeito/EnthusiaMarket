@@ -7,6 +7,8 @@ import net.badgersmc.em.domain.stall.*
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
+internal class StallManagerBlacklistException : IllegalStateException("An authorized stall manager cannot be blacklisted")
+
 /** Server-thread policy decisions; cached persistence/ownership observations are thread-safe. */
 class StallAccessSettingsService(
     private val index: StallAccessIndex,
@@ -51,7 +53,7 @@ class StallAccessSettingsService(
         val previous = current(stall)
         val next = change(previous)
         check(next.stallId == previous.stallId && next.ownershipKey == previous.ownershipKey && next.revision == previous.revision)
-        check(next.blacklist.none { mayManage(stall, it) }) { "An authorized stall manager cannot be blacklisted" }
+        if (next.blacklist.any { mayManage(stall, it) }) throw StallManagerBlacklistException()
         check(next.allies.isEmpty() || stall.owner.type == OwnerType.GUILD) { "Allied access requires a guild stall" }
         next.allies.filter { (ally, grants) -> grants != previous.allies[ally] }.keys.forEach { ally ->
             check(guilds.areAllied(stall.owner.id, ally)) { "Guild is not currently allied" }

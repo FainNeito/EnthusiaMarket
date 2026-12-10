@@ -60,7 +60,7 @@ class StallAccessSettingsTest {
     @Test fun `blacklist overrides every allied grant and managers cannot be blacklisted`() {
         service.edit(owner, "s1") { it.copy(blacklist = setOf(visitor), allies = mapOf(ally to StallCapability.entries.toSet())) }
         StallCapability.entries.forEach { assertFalse(service.allows("s1", visitor, it)) }
-        assertFailsWith<IllegalStateException> { service.edit(owner, "s1") { it.copy(blacklist = setOf(owner)) } }
+        assertFailsWith<StallManagerBlacklistException> { service.edit(owner, "s1") { it.copy(blacklist = setOf(owner)) } }
         assertEquals(setOf(visitor), repo.all().single().blacklist)
     }
 
