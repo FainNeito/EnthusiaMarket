@@ -21,3 +21,9 @@ The 1.0.100 reports show shortened labels and missing search results. Those scre
 Local Paper 26.3 probes compared the staged 1.0.100 artifact (20261210T015738Z-a804672b9b) with the candidate (20261210T015809Z-a3e597b2f7) using serialized shop item fixtures. The baseline reproduced the shortened Swiftness, Fire Resistance and Invisibility signs and did not accept the prefixed disc title. The candidate produced full names for the three cases, retained Strength II and preserved the custom name Runner. Both builds matched bare strength and pigstep through the shared matcher. The candidate also matched full potion and disc names and preserved hidden-shop exclusion. This proves metadata handling on an isolated server. The live search failure and actual client rendering remain unverified.
 
 The stock-refresh regression exercises the saved potion template and the localized sell header together. Cleanup accepts the generated header with a quantity or Long marker, including a quantity from a previous shop edit. The renderer moves the quantity only when it fits on the header.
+
+## Discs category
+
+When a player searches for Discs or category:Discs, the search shall match complete music discs in searchable listings, including supported container contents. Tab completion shall offer Discs. Disc fragments, jukeboxes and hidden shops shall be excluded. Track titles and disc selectors retain their existing matching.
+
+The two new category and completion tests failed on merged base 4a418dc. After adding the shared matcher, all 29 targeted tests passed with zero failures, errors or skips, and shadowJar built successfully. The existing preview demonstrates the category and individual track results. The project has no local EARS validator or SPEAR state helper.

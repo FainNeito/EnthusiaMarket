@@ -55,6 +55,7 @@ internal object SearchCategoryMaterials {
         SearchCategory.POTIONS to { it.name in POTION_ITEMS },
         SearchCategory.BREWING to { it.name in POTION_ITEMS || it.name in BREWING_ITEMS },
         SearchCategory.ENCHANTING to { it.name in ENCHANTING_ITEMS },
+        SearchCategory.DISCS to { MusicDiscTitle.isDisc(it.name) },
         SearchCategory.STORAGE to { equipment(it.name, STORAGE_SUFFIXES, STORAGE_ITEMS) },
         SearchCategory.SHULKER to { it.name == "SHULKER_BOX" || it.name.endsWith("_SHULKER_BOX") },
         SearchCategory.TRANSPORT to { equipment(it.name, TRANSPORT_SUFFIXES, TRANSPORT_ITEMS) },
