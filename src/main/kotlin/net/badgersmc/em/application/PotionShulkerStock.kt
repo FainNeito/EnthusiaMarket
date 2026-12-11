@@ -1,6 +1,7 @@
 package net.badgersmc.em.application
 
 import io.papermc.paper.datacomponent.DataComponentTypes.CONTAINER
+import io.papermc.paper.datacomponent.DataComponentTypes.DAMAGE
 import io.papermc.paper.datacomponent.DataComponentTypes.POTION_CONTENTS
 import io.papermc.paper.datacomponent.item.PotionContents
 import org.bukkit.Material
@@ -25,9 +26,16 @@ internal object PotionShulkerStock {
                 potion.customName()?.let(withoutColor::customName)
                 unit.setData(POTION_CONTENTS, withoutColor)
             }
-            potions.merge(unit, item.amount.toLong(), Long::plus)
+            potions.merge(comparisonUnit(unit), item.amount.toLong(), Long::plus)
         }
-        return Contents(stack.clone().apply { amount = 1; resetData(CONTAINER) }, potions)
+        val shell = stack.clone().apply { amount = 1; resetData(CONTAINER) }
+        return Contents(comparisonUnit(shell), potions)
+    }
+
+    /** A saved listing may carry explicit zero damage although neither material wears. */
+    private fun comparisonUnit(copy: ItemStack): ItemStack {
+        if (copy.getData(DAMAGE) == 0) copy.resetData(DAMAGE)
+        return StockCustomData.withoutEmpty(copy)
     }
 
     private val potionMaterials = setOf(Material.POTION, Material.SPLASH_POTION, Material.LINGERING_POTION)
