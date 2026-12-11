@@ -50,12 +50,12 @@ class InventoryTradeDeliveryTest {
         val recipient = mockk<Inventory>()
         var availableToReclaim = 5
         every { recipient.addItem(any()) } answers {
-            val arg = firstArg<ItemStack>()
+            val arg = firstArg<Array<out ItemStack>>().single()
             arg.amount = 4 // Accepted six; the API returns the same remainder argument.
             hashMapOf(0 to arg)
         }
         every { recipient.removeItem(any()) } answers {
-            val arg = firstArg<ItemStack>()
+            val arg = firstArg<Array<out ItemStack>>().single()
             val removed = minOf(arg.amount, availableToReclaim)
             availableToReclaim -= removed
             arg.amount -= removed
@@ -76,7 +76,7 @@ class InventoryTradeDeliveryTest {
         val actual = ItemStack(Material.DIAMOND, 10).apply { editMeta { it.displayName(Component.text("Actual stock")) } }
         every { source.storageContents } returns arrayOf(actual)
         every { source.removeItem(any()) } answers {
-            val arg = firstArg<ItemStack>()
+            val arg = firstArg<Array<out ItemStack>>().single()
             arg.amount = 4
             hashMapOf(0 to arg)
         }

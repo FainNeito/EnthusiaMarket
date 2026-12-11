@@ -42,7 +42,7 @@ class ContainerTradeServiceCompensationTest {
     private fun fixtureInventory(view: Inventory, storage: Inventory, diamondAcceptLimit: Int) {
         every { view.storageContents } answers { storage.storageContents }
         every { view.addItem(any()) } answers {
-            val arg = firstArg<ItemStack>()
+            val arg = firstArg<Array<out ItemStack>>().single()
             val requested = arg.amount
             val attempt = if (arg.type == Material.DIAMOND) minOf(requested, diamondAcceptLimit) else requested
             val rejected = storage.addItem(arg.clone().apply { amount = attempt }).values.sumOf { it.amount }
@@ -51,7 +51,7 @@ class ContainerTradeServiceCompensationTest {
             if (remaining == 0) hashMapOf() else hashMapOf(0 to arg)
         }
         every { view.removeItem(any()) } answers {
-            val arg = firstArg<ItemStack>()
+            val arg = firstArg<Array<out ItemStack>>().single()
             val remaining = storage.removeItem(arg.clone()).values.sumOf { it.amount }
             arg.amount = remaining
             if (remaining == 0) hashMapOf() else hashMapOf(0 to arg)
