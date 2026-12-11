@@ -308,6 +308,8 @@ Reference: study of `advanced-region-market` (ARM) plugin. Eight features select
 
 **Ubiquitous.** THE SYSTEM SHALL resolve a player's effective limit by intersecting every limit group whose permission node (`enthusiamarket.limit.<group-name>`) the player holds and taking the best value per dimension.
 
+**State-driven.** WHILE an administrator-configured `limits.market1` group exists THE SYSTEM SHALL recognize an exact effective `arm.member.limit.market1` reward grant when no effective `enthusiamarket.limit.market1` override exists. The alias SHALL NOT create a group, change any configured limits, or match another legacy node or wildcard.
+
 #### REQ-212 — Limit enforcement on stall acquisition
 
 **Unwanted.** IF a player would exceed their effective total or kind-specific limit by acquiring a stall THE SYSTEM SHALL reject the acquisition with a translated lang message.
