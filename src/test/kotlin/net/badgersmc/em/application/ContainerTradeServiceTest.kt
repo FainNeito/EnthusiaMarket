@@ -381,7 +381,7 @@ class ContainerTradeServiceTest {
 
         val containerInv = mockk<Inventory>(relaxed = true)
         // Simulate container full — addItem returns a map with leftover items
-        every { containerInv.addItem(any()) } answers { hashMapOf(0 to firstArg<ItemStack>()) }
+        every { containerInv.addItem(any()) } answers { hashMapOf(0 to firstArg<Array<out ItemStack>>().single()) }
 
         val container = mockk<Container>(relaxed = true)
         every { container.inventory } returns containerInv
@@ -984,7 +984,7 @@ class ContainerTradeServiceTest {
         every { playerInv.addItem(templateItem) } returns hashMapOf()
         val reclaimed = mutableListOf<Int>()
         every { playerInv.removeItem(any()) } answers {
-            reclaimed += firstArg<ItemStack>().amount
+            reclaimed += firstArg<Array<out ItemStack>>().single().amount
             hashMapOf()
         }
         every { playerInv.storageContents } returns arrayOf()
