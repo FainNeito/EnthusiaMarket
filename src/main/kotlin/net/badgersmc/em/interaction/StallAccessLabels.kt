@@ -76,6 +76,7 @@ internal class StallAccessLabels(private val translate: (String) -> String? = { 
             "guide.blacklist.lore" to "Blocked players cannot enter or use this stall.",
             "allies.none" to "No allied guilds yet",
             "blacklist.none" to "No blocked players",
+            "error.manager_blacklist" to "You cannot blacklist a player who can manage this stall.",
             "error.setting_failed" to "We could not confirm this setting. Reopen the menu to check its current state; contact staff if this continues.",
             "capability.entry" to "Enter the stall",
             "capability.trade" to "Trade with shops",

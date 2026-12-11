@@ -806,6 +806,7 @@ stall_access:
   allies:
     none: No allied guilds yet
   error:
+    manager_blacklist: You cannot blacklist a player who can manage this stall.
     setting_failed: We could not confirm this setting. Reopen the menu to check its
       current state; contact staff if this continues.
   title: 'Stall {stall}: {section}'
