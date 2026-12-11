@@ -112,6 +112,14 @@ class StallAccessSettingsService(
     fun hasConfirmedEntryBlacklist(stallId: String, actor: UUID): Boolean =
         stallId !in uncertain && index.isFresh(stallId) && blacklistDenies(stallId, actor)
 
+    /** Only a visitor pickup restriction is eligible for the personal-drop exception. */
+    fun mayReclaimPersonalDrop(stall: Stall, actor: UUID): Boolean {
+        val id = stall.id.value
+        if (stall.state !in ACTIVE_STATES || stall.owner.type == OwnerType.NONE || stall.ownerSince == null) return false
+        if (index.cached(id) != stall || gate.isStallLocked(id)) return false
+        return !current(stall).visitorAllows(StallCapability.ITEM_PICKUP) && allows(id, actor, StallCapability.ENTRY)
+    }
+
     private fun memberAllows(stall: Stall, actor: UUID, capability: StallCapability): Boolean {
         if (!index.isFresh(stall.id.value) || gate.isStallLocked(stall.id.value)) return false
         return when (stall.owner.type) {

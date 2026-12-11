@@ -74,3 +74,15 @@ All 27 focused tests passed after adding the list, including command routing and
 ### Manager blacklist feedback
 
 When an edit would blacklist a current stall manager, the service shall refuse it before saving and the player shall receive the localized denial. This expected refusal shall not be logged as an uncertain settings save. Unexpected failures shall retain the existing warning and safe player message. Tests cover the refusal, persistence of the previous blacklist, localized feedback and preservation of genuine failure logging.
+
+### Personal drops in protected stalls (REQ-374 through REQ-376)
+
+When visitor pickup is off, a visitor may recover an item they personally dropped inside the stall. This does not grant ordinary pickup, depend on the owner being online, or change the owner's settings.
+
+- Observe only successful player drops. The player and item must both be in the same single stall at drop and pickup. Recheck normal entry (not the Staff Mode inspection exception), blocked effects and the current ownership and moderation revision. Reject stale or reserved access.
+- Track the live item entity, not its stack, name or thrower. An unobserved item, a newly loaded entity or an item from a previous listener session has no exception. No item metadata or player data is written.
+- Let matching personal drops stack. Keep them separate from other players' drops and unrelated items. If a mixed merge proceeds anyway, discard both claims. Never undo cancellation by another plugin.
+
+For isolated acceptance, disable visitor pickup in one occupied stall. Have visitor A drop two diamonds and then one, visitor B drop three, and leave four loose diamonds nearby. Only A's two stacks should merge. Each visitor should be able to recover exactly three diamonds; the four loose diamonds should stay on the ground. Repeat with a blacklist, a blocked effect, an overlapping stall and a change in ownership. Verify that ordinary pickup still works outside the protected stall.
+
+`StallPersonalDropTest` exercises the event handlers and cached access policy. The local Leaf check uses synthetic server players and a fixture region, not the deployed WorldGuard layout or connected player clients.

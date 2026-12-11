@@ -1,6 +1,7 @@
 package net.badgersmc.em.infrastructure.listeners
 
 import net.badgersmc.em.application.StallAccessSettingsService
+import net.badgersmc.em.domain.stall.Stall
 import net.badgersmc.em.domain.stall.StallCapability
 import net.badgersmc.em.infrastructure.staff.StaffSessionAccess
 import net.badgersmc.nexus.annotations.Component
@@ -11,7 +12,9 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.EntityPickupItemEvent
+import org.bukkit.event.entity.ItemMergeEvent
 import org.bukkit.event.inventory.InventoryOpenEvent
+import org.bukkit.event.player.PlayerDropItemEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerMoveEvent
 import org.bukkit.event.player.PlayerTeleportEvent
@@ -19,10 +22,15 @@ import org.bukkit.event.player.PlayerTeleportEvent
 @Component
 @net.badgersmc.nexus.paper.listeners.Listener
 class StallAccessListener(private val regions: StallAccessRegions, private val access: StallAccessSettingsService) : Listener {
-    fun allowed(player: Player, location: Location, capability: StallCapability): Boolean {
-        if (player.hasPermission("enthusiamarket.admin")) return true
+    private val personalDrops = StallPersonalDrops(regions, access)
+
+    fun allowed(player: Player, location: Location, capability: StallCapability): Boolean =
+        allowedAt(player, capability) { regions.at(location) }
+
+    private inline fun allowedAt(player: Player, capability: StallCapability, stalls: () -> List<Stall>): Boolean {
+        if (player.hasPermission(ADMIN)) return true
         val actor = player.uniqueId
-        return regions.at(location).all { stall ->
+        return stalls().all { stall ->
             val id = stall.id.value
             val entryAllowed = access.allows(id, actor, StallCapability.ENTRY)
             if (capability == StallCapability.ENTRY) {
@@ -44,15 +52,37 @@ class StallAccessListener(private val regions: StallAccessRegions, private val a
         if (!allowed(event.player, event.to, StallCapability.ENTRY)) event.isCancelled = true
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onDrop(event: PlayerDropItemEvent) {
+        val stalls = regions.at(event.itemDrop.location)
+        val stall = stalls.singleOrNull() ?: return
+        if (event.player.hasPermission(ADMIN) || hasBlockedEffect(event.player, stalls)) return
+        personalDrops.record(event.player, event.itemDrop, stall)
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onMerge(event: ItemMergeEvent) {
+        if (personalDrops.mustSeparate(event.entity, event.target)) event.isCancelled = true
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onAcceptedMerge(event: ItemMergeEvent) {
+        // Even if another listener allowed a mixed merge, neither side may inherit an exception.
+        personalDrops.forgetMixed(event.entity, event.target)
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onPickup(event: EntityPickupItemEvent) {
         val player = event.entity as? Player ?: return
-        val hidden = hasBlockedEffect(player, event.item.location)
-        if (hidden || !allowed(player, event.item.location, StallCapability.ITEM_PICKUP)) event.isCancelled = true
+        val stalls = regions.at(event.item.location)
+        val blocked = hasBlockedEffect(player, stalls)
+        val permitted = !blocked && (allowedAt(player, StallCapability.ITEM_PICKUP) { stalls } ||
+            personalDrops.mayReclaim(player, event.item, stalls.singleOrNull()))
+        if (!permitted) event.isCancelled = true
     }
 
-    private fun hasBlockedEffect(player: Player, location: Location): Boolean {
-        val blocked = regions.at(location).flatMap { access.current(it).blockedEffects }.toSet()
+    private fun hasBlockedEffect(player: Player, stalls: List<Stall>): Boolean {
+        val blocked = stalls.flatMap { access.current(it).blockedEffects }.toSet()
         return player.activePotionEffects.any { it.type.name in blocked }
     }
 
@@ -130,4 +160,8 @@ class StallAccessListener(private val regions: StallAccessRegions, private val a
     }
 
     private fun isDoor(material: Material): Boolean = material.name.endsWith("DOOR") || material.name.endsWith("FENCE_GATE")
+
+    private companion object {
+        const val ADMIN = "enthusiamarket.admin"
+    }
 }
