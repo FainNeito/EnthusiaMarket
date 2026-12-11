@@ -985,3 +985,7 @@ WHEN EnthusiaStaff confirms an active Staff Mode session for a player on the Mar
 When an active stall owner empties a mob bucket into that stall's editable interior, Market shall allow the release by default. When a stall manager turns off Owner mob buckets in /stallaccess settings, Market shall block the release before the bucket is emptied. Guild stall releases require the existing guild stock-edit authority. Visitors, allies, and trusted personal stall members gain no bucket release permission.
 
 Market shall preserve ordinary WorldGuard mob restrictions and existing stall entity caps. The WorldGuard exception shall apply only to a Paper BUCKET spawn paired with a permitted player interaction at the same spawn block and tick. When a waterlogged block sends water to an adjacent block, both destinations shall be authorized within the same editable stall before the bucket empties.
+
+## Saved potion-only stock comparison
+
+WHEN an outgoing potion-only listing is saved and reloaded, Market SHALL count and return otherwise matching potion-only boxes even if serialization left an explicit zero-damage component or an item carries an explicitly empty custom-data compound. This equivalence SHALL apply to comparison copies only. Box color, names, potion kinds and effects, delivery form, counts, positive damage and nonempty custom data SHALL still distinguish stock. Incoming payment and mixed-content boxes retain their existing matching rules.
