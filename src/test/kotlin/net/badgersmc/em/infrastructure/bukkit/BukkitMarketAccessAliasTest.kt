@@ -79,6 +79,20 @@ class BukkitMarketAccessAliasTest {
         verify(exactly=0) { player.hasPermission(legacy) }
     }
 
+    @Test fun `an explicit denied entry cannot be mistaken for an exact grant`() {
+        grantLegacy()
+        every { player.effectivePermissions } returns setOf(entry(legacy, true), entry(canonical, false))
+        assertEquals(0, service.effectiveLimits(id).total)
+        every { player.effectivePermissions } returns setOf(entry(legacy, true), entry(legacy, false))
+        assertEquals(0, service.effectiveLimits(id).total)
+    }
+
+    @Test fun `existing group grants retain best per dimension with the alias`() {
+        grantLegacy()
+        every { player.hasPermission("enthusiamarket.limit.market2") } returns true
+        assertEquals(LimitResolutionService.EffectiveLimits(7, mapOf("shop" to 1)), service.effectiveLimits(id))
+    }
+
     @Test fun `legacy revoke and offline lookup cannot retain an earlier limit grant`() {
         grantLegacy()
         assertEquals(3, service.effectiveLimits(id).total)
