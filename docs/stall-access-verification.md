@@ -53,11 +53,17 @@ Staff with an active EnthusiaStaff session on the Market server can walk or tele
 
 ## Click inspection mode
 
-`/stallaccess inspectmode` toggles click inspection. Staff must have an active EnthusiaStaff session. Helpers can toggle it directly. Right-click a chest or barrel in a single registered stall with an empty hand or a regular item. Tagged Staff Mode tools retain their own actions. Click inspection starts disabled and resets on logout. The mode rechecks access on every inspection click.
+`/stallaccess inspectmode` toggles click inspection. Helpers can use it outside Staff Mode. Other staff use it with an active EnthusiaStaff session. Right-click a chest or barrel in one registered stall with any held item, including a Staff Mode tool. Click inspection starts disabled and resets on logout. Market rechecks access on every inspection click.
 
 Click inspection opens the same detached, read-only inventory and records the same successful-open audit line as the coordinate command. Its interaction denies both normal container use and item use. The off-hand event cannot open a second snapshot. Clicks outside stalls and ordinary clicks while the toggle is off follow their existing rules.
 
-The baseline accepted coordinates through the command only. Review of EnthusiaStaff's dispatcher showed that tagged tools can act even when a block click is denied, so click inspection leaves those items with Staff. All 23 focused tests passed. Coverage includes command registration, Helper and active Staff Mode access, turning the toggle off, logout, session loss, duplicate hand events, overlapping regions, the Staff tool boundary, and the existing read-only guards. Local Gradle used the Gson classpath-ordering init script. No project-local EARS validator was present. The mobile simulation was exercised at 390 pixels. Native player acceptance remains pending.
+EnthusiaStaff gives container right-clicks precedence over its tagged-tool handler. The Market inspection listener consumes the container and item uses before opening the snapshot. Regression coverage includes Helper access outside Staff Mode, tagged tools, session loss, duplicate hand events, overlapping stalls and the read-only guards.
+
+## Closed stall doors
+
+In Staff Mode, stand next to a closed stall door or fence gate and **sneak + left-click** to pass through. The landing space must be clear, supported and within a loaded chunk. Market leaves the door closed and logs successful passage. Normal teleports, visitor door permissions and Staff Mode tool actions outside stalls retain their existing checks. Native player acceptance remains pending.
+
+The tagged-tool regression failed on the previous inspection listener. It passed after the change, along with 25 focused tests covering both container types, Helper access without Staff Mode, door and gate passage, session requirements, blocked destinations and cancelled teleports. The Velocity command whitelist now allows the existing `/stallaccess` route. The Market code is awaiting deployment.
 
 ## Containers behind doors
 

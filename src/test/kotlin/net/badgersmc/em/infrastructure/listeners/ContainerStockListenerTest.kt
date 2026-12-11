@@ -21,6 +21,9 @@ import org.bukkit.event.Event
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.ItemMeta
+import org.bukkit.inventory.meta.PotionMeta
+import org.bukkit.potion.PotionType
+import net.badgersmc.nexus.i18n.LangService
 import org.bukkit.plugin.PluginManager
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -57,6 +60,27 @@ class ContainerStockListenerTest {
         verify(exactly = 2) { sign.line(3, any<Component>()) }
     }
 
+
+    @Test fun `refresh retains extended potion details with the sell stock header`() {
+        val potion = ItemStack(Material.SPLASH_POTION)
+        potion.editMeta(PotionMeta::class.java) { it.basePotionType = PotionType.LONG_FIRE_RESISTANCE }
+        val repo = mockk<ShopRepository>(relaxed = true)
+        every { repo.all() } returns listOf(shop().copy(sellItem = ItemStackSerializer.serialize(potion)))
+        val sign = mockWorld(arrayOf(potion))
+        val lang = mockk<LangService>(relaxed = true)
+        every { lang.msg("sign_header.sell") } returns Component.text("[SELL]")
+        val header = slot<Component>()
+        val itemLine = slot<Component>()
+        every { sign.line(0, capture(header)) } returns Unit
+        every { sign.line(1, capture(itemLine)) } returns Unit
+
+        ContainerStockListener(repo, lang).refreshBatch()
+
+        val plain = PlainTextComponentSerializer.plainText()
+        assertEquals("[SELL] Long 1x", plain.serialize(header.captured))
+        assertEquals("Fire Resistance", plain.serialize(itemLine.captured))
+        verify(exactly = 1) { sign.line(0, any<Component>()) }
+    }
 
     @Test fun `saved price edit from 3 to 5 reaches sign through timer with unchanged stock`() {
         var stored = shop().copy(costAmount = 3)

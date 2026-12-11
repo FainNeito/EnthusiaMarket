@@ -1,5 +1,11 @@
 package net.badgersmc.em.infrastructure.listeners
 
+import com.sk89q.worldedit.math.BlockVector3
+import com.sk89q.worldguard.protection.RegionResultSet
+import com.sk89q.worldguard.protection.flags.Flags
+import com.sk89q.worldguard.protection.flags.StateFlag.State
+import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
+import com.sk89q.worldguard.protection.regions.ProtectedRegion
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -18,7 +24,10 @@ import org.bukkit.event.player.PlayerBucketEmptyEvent
 import org.bukkit.util.BoundingBox
 import java.util.UUID
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class StallMobBucketTargetTest {
     private val adjacent = mockk<Block>()
@@ -79,6 +88,34 @@ class StallMobBucketTargetTest {
         verify(exactly = 1) { event.isCancelled = true }
     }
 
+    @Test
+    fun `parent denial is lifted for the stall while competing denials retain their priority`() {
+        val market = spawnRegion("market", 10, State.DENY)
+        val stall = spawnRegion("stall7__air_0000", 21, null).apply { parent = market }
+        val overlay = spawnRegion("em_mob_bucket_${stall.id}", 21, State.ALLOW)
+        assertFalse(RegionResultSet(mutableListOf(stall, market, overlay), null).testState(null, Flags.MOB_SPAWNING))
+
+        overlay.priority = StallMobBucketGuard.overlayPriority(stall, market.id)
+        assertEquals(22, overlay.priority)
+        assertTrue(RegionResultSet(mutableListOf(stall, market, overlay), null).testState(null, Flags.MOB_SPAWNING))
+        val owned = mapOf(overlay.id to overlay)
+        assertTrue(StallMobBucketGuard.preservesPeerSpawnDenials(setOf(stall, market, overlay), owned, null))
+
+        val peer = spawnRegion("aquarium-protection", 21, State.DENY)
+        assertFalse(StallMobBucketGuard.preservesPeerSpawnDenials(setOf(stall, market, overlay, peer), owned, null))
+        stall.setFlag(Flags.MOB_SPAWNING, State.DENY)
+        assertEquals(21, StallMobBucketGuard.overlayPriority(stall, market.id))
+        stall.setFlag(Flags.MOB_SPAWNING, null)
+        stall.parent = peer
+        assertEquals(21, StallMobBucketGuard.overlayPriority(stall, market.id))
+    }
+
+    private fun spawnRegion(id: String, priority: Int, spawn: State?): ProtectedRegion =
+        ProtectedCuboidRegion(id, BlockVector3.ZERO, BlockVector3.at(4, 4, 4)).apply {
+            this.priority = priority
+            setFlag(Flags.MOB_SPAWNING, spawn)
+        }
+
     private inner class Boundary {
         private val actor = UUID.randomUUID()
         private val world = mockk<World> { every { name } returns "world" }
@@ -88,7 +125,7 @@ class StallMobBucketTargetTest {
         val regions = mockk<StallAccessRegions>()
         val footprints = mockk<RegionProvider>()
         private val settings = mockk<StallAccessSettingsService>()
-        val guard = StallMobBucketGuard(regions, footprints, settings)
+        val guard = StallMobBucketGuard(regions, footprints, settings, "market")
 
         init {
             every { event.player } returns mockk<Player> { every { uniqueId } returns actor }

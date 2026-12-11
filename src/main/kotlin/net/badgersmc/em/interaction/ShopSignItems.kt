@@ -1,6 +1,7 @@
 package net.badgersmc.em.interaction
 
 import net.badgersmc.em.application.EnchantmentText
+import net.badgersmc.em.application.MarketPotionSearch
 import net.badgersmc.em.application.MusicDiscTitle
 import net.badgersmc.em.application.ShopSignRenderer
 import net.badgersmc.em.domain.shop.SignDirection
@@ -15,6 +16,7 @@ internal fun ShopSignRenderer.linesForItem(
     amount: Int,
     cost: String,
     fallback: String = "?",
+    headerOverride: Component? = null,
 ): List<Component> {
     val meta = item?.itemMeta
     val label = (meta as? EnchantmentStorageMeta)?.let { book ->
@@ -27,10 +29,11 @@ internal fun ShopSignRenderer.linesForItem(
             ShopSignRenderer.CompactItemLabel(EnchantmentText.name(enchantment.key.key), suffix)
         }
     }
-    val potionLabel = (meta as? PotionMeta)?.let(::potionSignLabel)
+    val displayName = meta?.displayName()
+    val potionLabel = (meta as? PotionMeta)?.takeIf { displayName == null }?.let(::potionSignLabel)
     val material = item?.type?.name
     val compactLabel = label ?: potionLabel ?: material?.let(MusicDiscTitle::signLabel)
-    return lines(direction, material?.lowercase() ?: fallback, amount, cost, meta?.displayName(), compactLabel)
+    return lines(direction, material?.lowercase() ?: fallback, amount, cost, displayName, compactLabel, headerOverride)
 }
 
 private fun potionSignLabel(meta: PotionMeta): ShopSignRenderer.CompactItemLabel {
@@ -41,9 +44,13 @@ private fun potionSignLabel(meta: PotionMeta): ShopSignRenderer.CompactItemLabel
     val level = primary?.let { it.amplifier + 1 } ?: if (base.startsWith("strong_")) 2 else 1
     val suffix = buildString {
         if (level > 1) append(' ').append(EnchantmentText.level(level))
-        if (base.startsWith("long_")) append(" Long")
         val extraEffects = custom.size - if (primary != null) 1 else 0
         if (extraEffects > 0) append(" +").append(extraEffects)
     }
-    return ShopSignRenderer.CompactItemLabel(EnchantmentText.name(key), suffix)
+    return ShopSignRenderer.CompactItemLabel(
+        EnchantmentText.name(MarketPotionSearch.canonical(key)),
+        suffix,
+        headerDetail = if (base.startsWith("long_")) "Long" else "",
+        moveQuantityToFit = true,
+    )
 }
