@@ -103,6 +103,8 @@ Use `category:<name>` to select a defined group, or `item:<material>` for one ex
 | `discs` | Complete music discs |
 | `storage`, `shulker` | Containers including bundles; all shulker-box colors |
 | `transport`, `workstations`, `drops` | Travel/rails; crafting/processing blocks; mob drops |
+| `wool` | All 16 wool block colors; does not include carpets or banners |
+| `dyes` | All 16 dye items; does not include raw dye ingredients |
 
 Groups overlap deliberately: axes are Tools, Weapons and Combat; flowers are Flowers, Foliage and Decoration. Classification uses the actual material, not an item's custom display name. Enchanting does not mean every enchanted tool; look up the tool's category or material.
 
