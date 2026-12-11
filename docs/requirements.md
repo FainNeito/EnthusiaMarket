@@ -972,7 +972,9 @@ When the outbound sales destination and its dedicated signing key are configured
 
 WHEN a Helper or player with Market inspection permission requests a chest or barrel inside a registered stall, Market shall show a read-only snapshot even if the stall has blacklisted that player. The coordinates must resolve to a loaded block belonging exclusively to that stall. Market shall record the inspector, stall and block location in the server log after the preview opens. Regular stall entry and container access follow the existing stall policy.
 
-WHEN an active staff member or Helper enables `/stallaccess inspectmode` and right-clicks a chest or barrel inside one registered stall, Market shall open and audit the same read-only snapshot. Click inspection shall be disabled until explicitly enabled and shall clear on logout. Staff click inspection requires an active Staff Mode session. Helper click inspection requires Helper authorization and uses no Staff Mode session.
+WHEN an active staff member or authorized Helper enables `/stallaccess inspectmode` and right-clicks a chest or barrel inside one registered stall, Market shall open and audit the read-only snapshot regardless of the held item. Click inspection shall be disabled until explicitly enabled and shall clear on logout. Helpers shall be able to inspect outside Staff Mode.
+
+WHEN a player with an active Staff Mode session sneak-left-clicks a closed upright door or fence gate at a registered stall, Market shall move the player to a safe space directly across the doorway when ordinary teleport checks allow it. The passage shall leave the door state intact and shall reject stale or overlapping stall boundaries, unloaded destinations, and blocked landing spaces.
 
 ## REQ-435 - Staff Mode entry to blacklisted stalls
 
