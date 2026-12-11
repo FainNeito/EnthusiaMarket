@@ -502,6 +502,8 @@ return the stall to UNOWNED.
 
 ### REQ-301 — Trade delivers actual container items
 
+**Unwanted.** IF a container trade inventory operation accepts or removes only part of a stack, including when the inventory resizes the input argument, THEN THE SYSTEM SHALL calculate the delivered and recovered quantities from the original request and reported remainder. Compensation SHALL preserve actual item metadata, restore only undelivered or recovered stock, and report incomplete recovery instead of claiming success.
+
 **Unwanted.** IF a trade delivers items to a player (SELL direction or barter) THEN THE SYSTEM SHALL deliver items cloned from the actual container inventory rather than from the deserialized serialization template.
 
 ### REQ-302 — Shop freeze follows every stall-state transition out of penalty
