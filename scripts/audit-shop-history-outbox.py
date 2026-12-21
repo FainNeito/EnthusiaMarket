@@ -107,6 +107,13 @@ def inspect_pending(path):
     data = read_stable(path)
     reader = verified_payload(data)
     version = struct.unpack(">i", reader.take(4))[0]
+    if version == 5:
+        reader.utf()  # Container summary precedes the original transaction format.
+        inner = struct.unpack(">i", reader.take(4))[0]
+        if inner not in (1, 2, 3, 4):
+            return "invalid"
+        result = inspect_record(path, reader, inner)
+        return "version_5" if result == f"version_{inner}" else result
     return inspect_record(path, reader, version)
 
 
@@ -202,7 +209,7 @@ def audit(directory):
     entries = sorted(directory.iterdir(), key=lambda path: path.name)
     if len(entries) > MAX_ENTRIES:
         raise ValueError("too_many_entries")
-    counts = {"version_1": 0, "version_2": 0, "version_3": 0, "version_4": 0,
+    counts = {"version_1": 0, "version_2": 0, "version_3": 0, "version_4": 0, "version_5": 0,
               "unknown_version": 0, "invalid": 0, "temporary": 0, "corrupt": 0, "other": 0}
     for path in entries:
         counts[entry_kind(path)] += 1

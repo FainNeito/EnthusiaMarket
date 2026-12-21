@@ -39,6 +39,16 @@ def write_record(directory, version, identifier=None):
 
 
 class OutboxAuditTest(unittest.TestCase):
+    def test_container_summary_wraps_legacy_record(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for version in (1, 3):
+                path = write_record(root, version)
+                summary = b"5x Diamond"
+                payload = struct.pack(">iH", 5, len(summary)) + summary + path.read_bytes()[:-32]
+                path.write_bytes(payload + hashlib.sha256(payload).digest())
+            self.assertEqual(2, audit.audit(root)["version_5"])
+
     def test_empty_snapshot_has_no_entries(self):
         with tempfile.TemporaryDirectory() as temp:
             self.assertFalse(any(audit.audit(temp).values()))
