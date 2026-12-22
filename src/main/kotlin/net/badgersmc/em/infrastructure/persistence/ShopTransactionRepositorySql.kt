@@ -56,7 +56,7 @@ class ShopTransactionRepositorySql(private val ds: DataSource) : ShopTransaction
     private fun archiveSale(connection: java.sql.Connection, recordingId: UUID, tx: ShopTransaction, attribution: ShopSaleAttribution) {
         val facts = WebsiteSaleFacts(tx.direction, tx.totalPrice, tx.quantity, attribution.stallId,
             cashCurrencyVerified = true, adminShop = false, ownShop = tx.owner == tx.buyer,
-            modifiedItem = false, guildOwned = attribution.guildId != null, guildMemberBuyer = attribution.awardOwner?.let { false })
+            modifiedItem = attribution.modifiedItem, guildOwned = attribution.guildId != null, guildMemberBuyer = attribution.awardOwner?.let { false })
         try {
             WebsiteSalesArchiveSql(ds).insert(connection, tx.id, recordingId, facts, tx.item, attribution.guildId?.let { attribution.awardOwner?.name },
                 tx.createdAt, attribution.awardOwner)

@@ -23,6 +23,6 @@ object WebsiteSaleEligibility {
             facts.stallId?.matches(Regex("[A-Za-z0-9_.:-]{1,80}")) == true && facts.cashCurrencyVerified
 
     private fun publicCustomer(facts: WebsiteSaleFacts) =
-            facts.adminShop == false && facts.ownShop == false && facts.modifiedItem == false &&
+            facts.adminShop == false && facts.ownShop == false && facts.modifiedItem != null &&
             (!facts.guildOwned || facts.guildMemberBuyer == false)
 }

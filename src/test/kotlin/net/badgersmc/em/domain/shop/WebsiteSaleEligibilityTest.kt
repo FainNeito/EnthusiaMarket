@@ -10,13 +10,16 @@ class WebsiteSaleEligibilityTest {
 
     @Test fun `only verified completed player cash sales qualify`() {
         assertTrue(WebsiteSaleEligibility.accepts(eligible))
+        assertTrue(WebsiteSaleEligibility.accepts(eligible.copy(modifiedItem = true)))
+        assertFalse(WebsiteSaleEligibility.accepts(eligible.copy(modifiedItem = true, ownShop = true)))
+        assertFalse(WebsiteSaleEligibility.accepts(eligible.copy(modifiedItem = true, guildOwned = true, guildMemberBuyer = true)))
         listOf(
             eligible.copy(direction = SignDirection.BUY), eligible.copy(amount = 0), eligible.copy(quantity = 0),
             eligible.copy(stallId = null), eligible.copy(stallId = "bad stall"), eligible.copy(cashCurrencyVerified = false),
             eligible.copy(amount = 1_000_000_000_001L), eligible.copy(quantity = 1_000_000_001),
             eligible.copy(adminShop = true), eligible.copy(adminShop = null),
             eligible.copy(ownShop = true), eligible.copy(ownShop = null),
-            eligible.copy(modifiedItem = true), eligible.copy(modifiedItem = null),
+            eligible.copy(modifiedItem = null),
         ).forEach { assertFalse(WebsiteSaleEligibility.accepts(it)) }
     }
 

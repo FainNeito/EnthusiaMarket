@@ -25,6 +25,18 @@ class ShopHistoryOutboxTest {
     private val sale = ShopTransaction(shopId = 42, owner = UUID.randomUUID(), buyer = UUID.randomUUID(),
         direction = SignDirection.SELL, item = "diamond", quantity = 3, totalPrice = 300, createdAt = 12345)
 
+    @Test fun `modified attribution survives durable retries with or without contents`() {
+        val repository = mockk<ShopTransactionRepository>()
+        val attr = ShopSaleAttribution("stall1", null, publicCashEligible = true, modifiedItem = true)
+        for (summary in listOf(null, "64x Diamond")) {
+            val row = sale.copy(contents = summary)
+            val id = ShopHistoryOutbox(directory, repository).appendAttributed(row, attr)
+            every { repository.recordAttributedOnce(id, row, attr) } returns Unit
+            ShopHistoryOutbox(directory, repository).drain()
+            verify(exactly = 1) { repository.recordAttributedOnce(id, row, attr) }
+        }
+    }
+
     @Test fun `container summary survives a durable retry`() {
         val repository = mockk<ShopTransactionRepository>()
         val row = sale.copy(item = "blue_shulker_box", contents = "64x Diamond")

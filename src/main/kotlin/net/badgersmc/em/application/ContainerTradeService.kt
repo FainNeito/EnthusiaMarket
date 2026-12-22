@@ -38,6 +38,7 @@ internal data class TransactionEventData(
     val publicCashEligible: Boolean = false,
     val awardOwner: net.badgersmc.em.domain.shop.SaleAwardOwner? = null,
     val awardCaptureIncomplete: Boolean = false,
+    val modifiedItem: Boolean = false,
 )
 
 private data class TradeContext(
@@ -321,7 +322,7 @@ open class ContainerTradeService(
             } ?: (currencyVerified && cost > 0 && !shop.adminShop)
             publishShopTransaction(TransactionEventData(ctx.player, ctx.ownerUuid, sellStack, scaledSell, cost,
                 shop.id, shop.direction, ctx.guildId, shop.stallId, eligible && (ctx.guildId == null || awardOwner != null),
-                awardOwner, possiblyEligible && awardOwner == null))
+                awardOwner, possiblyEligible && awardOwner == null, modifiedItem = facts?.modifiedItem == true))
         }
         return result
     }

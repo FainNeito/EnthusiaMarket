@@ -88,6 +88,17 @@ class ShopTransactionRepositorySqlTest {
         assertEquals(initial, archive.readAfter(0))
     }
 
+    @Test fun `modified sale is archived once with a rank only item key`() {
+        val repo = ShopTransactionRepositorySql(ds)
+        val sale = tx(UUID.randomUUID(), System.currentTimeMillis())
+        val receipt = UUID.randomUUID()
+        val attr = ShopSaleAttribution("stall17", null, publicCashEligible = true, modifiedItem = true)
+        repeat(2) { repo.recordAttributedOnce(receipt, sale, attr) }
+        val exported = WebsiteSalesArchiveSql(ds).readAfter(0).items.single()
+        assertEquals("variant_" + sale.item, exported.item)
+        assertEquals(sale.totalPrice, exported.gold)
+    }
+
     @Test fun `invalid public attribution is recorded for review without losing history`() {
         val repo = ShopTransactionRepositorySql(ds)
         val owner = UUID.randomUUID()

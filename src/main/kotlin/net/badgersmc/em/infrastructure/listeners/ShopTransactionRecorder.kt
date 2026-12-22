@@ -36,7 +36,7 @@ open class ShopTransactionRecorder(
 
     private fun record(event: PostShopTransactionEvent, transaction: ShopTransaction) {
         if (!config.shop.archiveCaptureEnabled || (event.stallId == null && event.guildId == null)) transactions.record(transaction)
-        else transactions.recordAttributed(transaction, ShopSaleAttribution(event.stallId, event.guildId, event.publicCashEligible, event.awardOwner))
+        else transactions.recordAttributed(transaction, ShopSaleAttribution(event.stallId, event.guildId, event.publicCashEligible, event.awardOwner, event.modifiedItem))
     }
 
     private fun transaction(event: PostShopTransactionEvent) = ShopTransaction(
