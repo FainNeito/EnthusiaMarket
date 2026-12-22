@@ -33,6 +33,8 @@ internal class ShopHistoryOutbox(
         val id = UUID.randomUUID()
         val payload = ByteArrayOutputStream().also { buffer ->
             DataOutputStream(buffer).use { output ->
+                // A v6 envelope retains the variant flag even when there is no contents summary.
+                if (attribution?.modifiedItem == true) output.writeInt(6)
                 // Version 5 wraps an unchanged v1-v4 payload with the optional sale snapshot.
                 tx.contents?.let {
                     output.writeInt(5)
@@ -112,7 +114,8 @@ internal class ShopHistoryOutbox(
             "History checksum mismatch: ${path.fileName}"
         }
         return DataInputStream(ByteArrayInputStream(payload)).use { input ->
-            val header = input.readInt()
+            val first = input.readInt()
+            val header = if (first == 6) input.readInt() else first
             val contents = if (header == 5) input.readUTF() else null
             val version = if (header == 5) input.readInt() else header
             require(version in 1..4) { "Unsupported history record version" }
@@ -125,7 +128,7 @@ internal class ShopHistoryOutbox(
             )
             val attribution = readAttribution(input, version)
             require(input.available() == 0) { "Unexpected trailing history data" }
-            Triple(id, base, attribution)
+            Triple(id, base, if (first == 6) requireNotNull(attribution).copy(modifiedItem = true) else attribution)
         }
     }
 

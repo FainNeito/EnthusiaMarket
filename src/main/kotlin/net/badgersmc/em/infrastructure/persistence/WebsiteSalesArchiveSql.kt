@@ -17,7 +17,9 @@ internal class WebsiteSalesArchiveSql(private val ds: DataSource) : WebsitePubli
         require(WebsiteSaleEligibility.accepts(facts)) { "Sale is not verified for public export" }
         require(saleId > 0 && facts.amount <= 1_000_000_000_000L && facts.quantity <= 1_000_000_000)
         require(facts.stallId!!.matches(Regex("[A-Za-z0-9_.:-]{1,80}")))
-        require(item.matches(Regex("[a-z0-9_]{1,80}")))
+        // Reserved projection key keeps modified stacks out of material pricing on the website.
+        val key = if (facts.modifiedItem == true) "variant_$item" else item
+        require(key.matches(Regex("[a-z0-9_]{1,80}")))
         require(guildName == null || (facts.guildOwned && guildName.isNotBlank() && guildName.length <= 80))
         require(occurredAt > 0 && occurredAt <= System.currentTimeMillis() + 60_000)
         connection.prepareStatement("""INSERT INTO website_public_sales
@@ -25,7 +27,7 @@ internal class WebsiteSalesArchiveSql(private val ds: DataSource) : WebsitePubli
             VALUES (?,?,?,?,?,?,?,?)""".trimIndent()).use { statement ->
             statement.setLong(1, saleId); statement.setString(2, recordingId.toString())
             statement.setString(3, facts.stallId); statement.setString(4, guildName ?: "")
-            statement.setString(5, item); statement.setInt(6, facts.quantity)
+            statement.setString(5, key); statement.setInt(6, facts.quantity)
             statement.setLong(7, facts.amount); statement.setLong(8, occurredAt)
             statement.executeUpdate()
         }

@@ -6,6 +6,7 @@ import java.util.UUID
 data class ShopSaleAttribution(
     val stallId: String?, val guildId: UUID?, val publicCashEligible: Boolean = false,
     val awardOwner: SaleAwardOwner? = null,
+    val modifiedItem: Boolean = false,
 )
 
 data class SaleAwardOwner(val id: UUID, val name: String, val representative: UUID) {

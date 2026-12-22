@@ -28,6 +28,7 @@ class PostShopTransactionEvent(
     var publicCashEligible: Boolean = false
         internal set
     internal var awardOwner: net.badgersmc.em.domain.shop.SaleAwardOwner? = null
+    internal var modifiedItem = false
     internal var awardCaptureIncomplete = false
     var grossPayment: Long? = null
         internal set
