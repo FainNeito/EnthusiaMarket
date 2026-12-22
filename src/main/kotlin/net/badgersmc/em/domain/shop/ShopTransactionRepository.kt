@@ -17,7 +17,13 @@ data class PriceTicker(
     val change30d: Double?,
 )
 
+enum class HistoryFilter { ALL, SALES, PURCHASES }
+
 interface ShopTransactionRepository {
+    fun historyPage(player: UUID, filter: HistoryFilter, limit: Int, offset: Int): List<ShopTransaction> {
+        require(filter == HistoryFilter.ALL)
+        return findByOwnerOrBuyer(player, limit, offset)
+    }
     fun record(tx: ShopTransaction): ShopTransaction
     /** Atomically records a durable receipt and history; replay must survive history pruning. */
     fun recordOnce(recordingId: UUID, tx: ShopTransaction) {

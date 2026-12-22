@@ -9,6 +9,7 @@ import net.badgersmc.nexus.persistence.DatabaseFactory
 import net.badgersmc.nexus.persistence.DatabaseSpec
 import net.badgersmc.nexus.persistence.MigrationRunner
 import org.mockbukkit.mockbukkit.MockBukkit
+import net.badgersmc.em.domain.shop.HistoryFilter
 import java.io.File
 import java.util.UUID
 import javax.sql.DataSource
@@ -30,6 +31,25 @@ class ShopTransactionRepositorySqlTest {
     }
 
     @AfterTest fun teardown() { MockBukkit.unmock(); dbFile.delete() }
+
+    @Test fun `menu filters by participant and direction before paging without touching notifications`() {
+        val repo = ShopTransactionRepositorySql(ds)
+        val viewer = UUID.randomUUID()
+        val other = UUID.randomUUID()
+        val sale = repo.record(tx(viewer, 10))
+        val visit = repo.record(tx(other, 10).copy(buyer = viewer, direction = SignDirection.BUY))
+        val purchase = repo.record(tx(viewer, 11).copy(direction = SignDirection.BUY))
+        val buy = repo.record(tx(other, 12).copy(buyer = viewer))
+        repo.record(tx(other, 14))
+        repo.record(tx(viewer, 13).copy(direction = SignDirection.TRADE))
+        fun ids(filter: HistoryFilter, limit: Int = 21, offset: Int = 0) =
+            repo.historyPage(viewer, filter, limit, offset).map { it.id }
+        assertEquals(5, ids(HistoryFilter.ALL).size)
+        assertEquals(listOf(visit.id, sale.id), ids(HistoryFilter.SALES))
+        assertEquals(listOf(sale.id), ids(HistoryFilter.SALES, 1, 1))
+        assertEquals(listOf(buy.id, purchase.id), ids(HistoryFilter.PURCHASES))
+        assertEquals(3, repo.countUnnotified(viewer))
+    }
 
     private fun tx(owner: UUID, createdAt: Long, notified: Boolean = false) = ShopTransaction(
         shopId = 1, owner = owner, buyer = UUID.randomUUID(), direction = SignDirection.SELL,
