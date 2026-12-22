@@ -7,6 +7,8 @@ import net.badgersmc.nexus.i18n.LangService
 import net.badgersmc.nexus.paper.commands.annotations.Permission
 import net.badgersmc.nexus.paper.commands.annotations.Subcommand
 import org.bukkit.command.CommandSender
+import org.bukkit.entity.Player
+import net.badgersmc.em.interaction.gui.ShopHistoryMenu
 
 abstract class ShopHistoryRoutes(protected val transactions: ShopTransactionRepository, private val lang: LangService) {
     private val historyMessages: ShopHistoryMessages
@@ -19,7 +21,10 @@ abstract class ShopHistoryRoutes(protected val transactions: ShopTransactionRepo
 
     @Subcommand("history")
     @Permission("enthusiamarket.shop.use")
-    fun history(@Context sender: CommandSender) = history(sender, 1)
+    fun history(@Context sender: CommandSender) {
+        val player = sender as? Player ?: run { sender.sendMessage(lang.msg("shop.cmd.players_only")); return }
+        ShopHistoryMenu(transactions, historyZone).open(player)
+    }
 
     @Subcommand("history")
     @Permission("enthusiamarket.shop.use")

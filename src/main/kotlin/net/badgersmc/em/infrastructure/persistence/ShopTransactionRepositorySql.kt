@@ -9,6 +9,7 @@ import net.badgersmc.em.domain.shop.WebsiteSaleFacts
 import net.badgersmc.em.domain.shop.SignDirection
 import net.badgersmc.nexus.annotations.Repository
 import net.badgersmc.em.domain.shop.ShopHistoryWindow
+import net.badgersmc.em.domain.shop.HistoryFilter
 import java.sql.ResultSet
 import java.util.UUID
 import javax.sql.DataSource
@@ -157,6 +158,30 @@ class ShopTransactionRepositorySql(private val ds: DataSource) : ShopTransaction
             statement.setInt(6, offset)
             statement.executeQuery().use { rows ->
                 buildList { while (rows.next()) add(map(rows)) }
+            }
+        }
+    }
+
+    override fun historyPage(
+        player: UUID, filter: HistoryFilter, limit: Int, offset: Int,
+    ): List<ShopTransaction> {
+        if (filter == HistoryFilter.ALL) return findByOwnerOrBuyer(player, limit, offset)
+        // The buyer column denotes the visitor, who sells at a BUY sign.
+        val sales = filter == HistoryFilter.SALES
+        return ds.connection.use { connection ->
+            connection.prepareStatement(
+                """SELECT * FROM shop_transactions
+                   WHERE (owner = ? AND direction = ?) OR (buyer = ? AND direction = ? AND owner <> ?)
+                   ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"""
+            ).use { ps ->
+                ps.setString(1, player.toString())
+                ps.setString(2, if (sales) "SELL" else "BUY")
+                ps.setString(3, player.toString())
+                ps.setString(4, if (sales) "BUY" else "SELL")
+                ps.setString(5, player.toString())
+                ps.setInt(6, limit)
+                ps.setInt(7, offset)
+                ps.executeQuery().use { rows -> buildList { while (rows.next()) add(map(rows)) } }
             }
         }
     }
