@@ -24,7 +24,6 @@ import net.enthusia.market.api.moderation.MarketModerationApi
 import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
-import java.util.Base64
 import javax.sql.DataSource
 
 open class EnthusiaMarket : JavaPlugin() {
@@ -494,15 +493,10 @@ open class EnthusiaMarket : JavaPlugin() {
         return updated
     }
 
-    /** Raw container stock for [shop], or null if its container chunk isn't loaded (no force-load). */
+    /** Raw container stock for [shop], or null for an unloaded container or unreadable listing. */
     private fun stockIfLoaded(shop: Shop): Int? {
         val container = loadedContainer(shop) ?: return null
-        val templateBytes = Base64.getDecoder().decode(shop.sellItem)
-        val template = net.badgersmc.em.application.ItemStackSerializer.deserialize(shop.sellItem)
-        if (template != null && ItemStackMatch.hasStockVariants(template)) {
-            return ItemStackMatch.countStock(container.inventory, template)
-        }
-        return ItemStackMatch.countInBytes(container.inventory, templateBytes)
+        return ItemStackMatch.countStoredStock(container.inventory, shop.sellItem)
     }
 
     /** The shop's container block state, only if its chunk is already loaded; null otherwise. */
