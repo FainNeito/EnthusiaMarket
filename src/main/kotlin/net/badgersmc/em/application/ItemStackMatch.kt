@@ -39,6 +39,13 @@ object ItemStackMatch {
             .filter { bytesMatch(it, templateBytes) }
             .sumOf { it.amount }
 
+    /** Use the same matcher as container edits, including for legacy listings.
+     *  Null leaves the last known count intact when a listing cannot be read. */
+    internal fun countStoredStock(inventory: Inventory, sellItem: String): Int? {
+        val template = ItemStackSerializer.deserialize(sellItem) ?: return null
+        return countStock(inventory, template)
+    }
+
     internal fun remainingBuyTrades(shop: Shop, inventory: Inventory, item: ItemStack): Int {
         if (shop.buyLimit == 0 || shop.adminShop) return Int.MAX_VALUE
         val held = countSimilar(inventory, item)
