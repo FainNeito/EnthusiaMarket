@@ -8,6 +8,9 @@ import net.badgersmc.em.application.ShopManagementService
 import net.badgersmc.em.application.ShopSignRenderer
 import net.badgersmc.em.application.ShopSearchService
 import net.badgersmc.em.application.ShopVaultService
+import net.badgersmc.em.application.StockReport
+import net.badgersmc.em.application.explainStock
+import net.badgersmc.em.domain.shop.SignDirection
 import net.badgersmc.em.domain.shop.ShopRepository
 import net.badgersmc.em.domain.shop.ShopTransactionRepository
 import net.badgersmc.em.domain.stall.StallRepository
@@ -107,6 +110,39 @@ class ShopCommands(
         }
         val n = management.untrustAll(player.uniqueId, target.uniqueId)
         player.sendMessage(lang.msg("shop.cmd.untrusted_all", "name" to name, "count" to n))
+    }
+
+    @Subcommand("stock")
+    @Permission("enthusiamarket.shop.use")
+    fun stock(@Context sender: CommandSender) {
+        val player = sender as? Player ?: run { sender.sendMessage(lang.msg("shop.cmd.players_only")); return }
+        val sign = player.getTargetBlockExact(6)
+        val shop = sign?.let { shopRepository.findBySign(it.world.name, it.x, it.y, it.z) }
+        if (shop == null || shop.owner != player.uniqueId || sign.state !is org.bukkit.block.Sign) {
+            player.sendMessage(lang.msg("shop.cmd.stock_target"))
+            return
+        }
+        val report = inspectStock(shop)
+        if (report == null) {
+            player.sendMessage(lang.msg("shop.cmd.stock_unavailable"))
+            return
+        }
+        player.sendMessage(lang.msg("shop.cmd.stock_summary", "units" to report.units,
+            "trades" to report.trades, "amount" to shop.sellAmount))
+        if (report.repair > 0) player.sendMessage(lang.msg("shop.cmd.stock_repair", "count" to report.repair))
+        if (report.damage > 0) player.sendMessage(lang.msg("shop.cmd.stock_damage", "count" to report.damage))
+        if (report.enchants > 0) player.sendMessage(lang.msg("shop.cmd.stock_enchants", "count" to report.enchants))
+        if (report.other > 0) player.sendMessage(lang.msg("shop.cmd.stock_other", "count" to report.other))
+    }
+
+    private fun inspectStock(shop: net.badgersmc.em.domain.shop.Shop): StockReport? {
+        if (shop.adminShop || shop.direction == SignDirection.BUY) return null
+        val world = org.bukkit.Bukkit.getWorld(shop.containerWorld) ?: return null
+        if (!world.isChunkLoaded(shop.containerX shr 4, shop.containerZ shr 4)) return null
+        val block = world.getBlockAt(shop.containerX, shop.containerY, shop.containerZ)
+        val container = block.getState(false) as? org.bukkit.block.Container ?: return null
+        val template = ItemStackSerializer.deserialize(shop.sellItem) ?: return null
+        return explainStock(container.inventory, template, shop.sellAmount)
     }
 
     @Subcommand("edit")
