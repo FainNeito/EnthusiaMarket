@@ -74,7 +74,8 @@ object ItemStackMatch {
     }
 
     internal fun hasStockVariants(template: ItemStack): Boolean =
-        PotionShulkerStock.isShulker(template) || PotionShulkerStock.isPotion(template) || isPlayerArmor(template)
+        PotionShulkerStock.isShulker(template) || PotionShulkerStock.isPotion(template) || isPlayerArmor(template) ||
+            PickaxeStockMatch.applies(template)
 
     internal fun stockMatcher(template: ItemStack): (ItemStack) -> Boolean = when {
         PotionShulkerStock.isShulker(template) -> {
@@ -86,6 +87,7 @@ object ItemStackMatch {
             matches
         }
         PotionShulkerStock.isPotion(template) -> PotionShulkerStock.looseMatcher(template)
+        PickaxeStockMatch.applies(template) -> PickaxeStockMatch.matcher(template)
         isPlayerArmor(template) -> ArmorStockMatch.matcher(template)
         else -> { candidate -> isSimilarIgnoringDamageNullZero(candidate, template) }
     }

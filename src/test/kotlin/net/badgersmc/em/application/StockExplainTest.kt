@@ -27,8 +27,37 @@ class StockExplainTest {
         meta.repairCost = 3
         changed.itemMeta = meta
         repeat(27) { inv.setItem(it, if (it < 6) pick.clone() else changed.clone()) }
-        assertEquals(StockReport(6, 6, 21, 0, 0, 0), explainStock(inv, pick, 1))
+        assertEquals(StockReport(27, 27, 0, 0, 0, 0), explainStock(inv, pick, 1))
+        assertEquals(27, ItemStackMatch.countStoredStock(inv, ItemStackSerializer.serialize(changed.clone())))
+        assertEquals(6, ItemStackMatch.countSimilar(inv, pick))
+        assertEquals(true, ItemStackMatch.hasStockVariants(pick))
         assertEquals(3, (inv.getItem(26)!!.itemMeta as Repairable).repairCost)
+    }
+
+    @Test fun onlyFullPickaxesIgnorePriorWork() {
+        fun worked(item: ItemStack) = item.clone().apply {
+            val meta = itemMeta as Repairable
+            meta.repairCost = 7
+            itemMeta = meta
+        }
+        val damaged = pick.clone()
+        val wear = damaged.itemMeta as Damageable
+        wear.damage = 1
+        damaged.itemMeta = wear
+        val axe = ItemStack(Material.DIAMOND_AXE)
+        assertEquals(false, ItemStackMatch.stockMatcher(axe)(worked(axe)))
+        assertEquals(false, ItemStackMatch.stockMatcher(damaged)(worked(damaged)))
+        val accepts = ItemStackMatch.stockMatcher(pick)
+        assertEquals(false, accepts(worked(damaged)))
+        assertEquals(false, accepts(worked(ItemStack(Material.NETHERITE_PICKAXE))))
+        assertEquals(false, accepts(worked(pick).apply { addUnsafeEnchantment(Enchantment.MENDING, 1) }))
+        assertEquals(false, accepts(worked(pick).apply {
+            val renamed = itemMeta
+            renamed.displayName(net.kyori.adventure.text.Component.text("Mine"))
+            itemMeta = renamed
+        }))
+        assertEquals(true, accepts(worked(pick)))
+        assertEquals(true, ItemStackMatch.stockMatcher(worked(pick))(pick))
     }
 
     @Test fun separatesReasons() {
