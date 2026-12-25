@@ -285,6 +285,13 @@ shop:
     removed: "<shadow:#000000:1><#B6D7A8>Removed trusted player</shadow>"
   cmd:
     players_only: "<shadow:#000000:1><#FFD0C6>Players only.</shadow>"
+    stock_target: "<#FFD0C6>Look at your own shop sign and run /shop stock."
+    stock_unavailable: "<#FFD0C6>Stock check requires a loaded container and a valid sell or trade listing."
+    stock_summary: "<#FFCF1F>Matching items <white><units> <gray>· <#B6D7A8>Per trade <white><amount> <gray>· <#B6D7A8>Full trades <white><trades>"
+    stock_repair: "<#FFD0C6><count> excluded · Different anvil repair cost."
+    stock_damage: "<#FFD0C6><count> excluded · Different durability."
+    stock_enchants: "<#FFD0C6><count> excluded · Different enchantments."
+    stock_other: "<#FFD0C6><count> excluded · Other item details differ. Check names, lore or custom data."
     none_owned: "<shadow:#000000:1><#FFF6E0>You own no shops.</shadow>"
     list_header: "<shadow:#000000:1><#FFCF1F>Your shops (<count>)</shadow>"
     list_line: "<shadow:#000000:1><#FFF6E0>- <#FFF6E0><world> <x>,<y>,<z> <#F0E5CD>| <#B6D7A8><sell_amt>x <sell> <#FFF6E0>for <#FFCF1F><cost></shadow>"
