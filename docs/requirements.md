@@ -382,7 +382,7 @@ When a member confirms a guild buyout at a vacant stall sign, Market shall verif
 
 #### REQ-260 — Owner-listed sell offers
 
-**Event-driven.** WHEN a stall owner executes `/em stall offer <price>` THE SYSTEM SHALL create a public offer to transfer ownership of the stall to any buyer who pays the listed price plus the configured tax percentage.
+**Event-driven.** WHEN a stall owner executes `/em stall offer <price>` THE SYSTEM SHALL create a public offer to transfer ownership of the stall to any buyer who pays the listed price plus the configured tax percentage. Only the owner of a personal stall may list it; stall members may not. A guild stall may be listed by a guild member with shop-management permission.
 
 #### REQ-261 — Offer acceptance
 

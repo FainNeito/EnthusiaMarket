@@ -46,7 +46,7 @@ class StallCommandSuggestionsTest {
             val args = type.declaredMemberFunctions.flatMap { it.parameters }.filter { it.findAnnotation<Arg>()?.name == "stall" }
             kotlin.test.assertTrue(args.isNotEmpty())
             val allowed = if (provider == "stallIds") {
-                setOf(provider, "ownerStalls", "emergencyStalls", "buyOffers", "cancelOffers")
+                setOf(provider, "ownerStalls", "sellableStalls", "emergencyStalls", "buyOffers", "cancelOffers")
             } else {
                 setOf(provider, "inspectableStalls")
             }

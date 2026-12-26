@@ -72,7 +72,7 @@ class SellOfferService(
     fun create(stallId: StallId, seller: UUID, price: Long): Result {
         if (price <= 0) return Result.Rejected("Price must be positive")
         val stall = stalls.findById(stallId) ?: return Result.NotFound
-        if (!stall.canManage(seller, guildProvider)) return Result.NotAuthorised
+        if (!stall.canSell(seller, guildProvider)) return Result.NotAuthorised
         if (offers.findByStall(stallId) != null) return Result.OfferOpen
         if (auctions.findOpenByStall(stallId) != null) return Result.AuctionOpen
 
@@ -144,7 +144,7 @@ class SellOfferService(
 
     private fun purchaseRejection(offer: SellOffer, stall: Stall, buyer: UUID): String? = when {
         buyer == offer.sellerUuid -> "You cannot buy your own stall"
-        !stall.canManage(offer.sellerUuid, guildProvider) -> "This sell offer is no longer valid"
+        !stall.canSell(offer.sellerUuid, guildProvider) -> "This sell offer is no longer valid"
         else -> null
     }
 

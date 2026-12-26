@@ -159,4 +159,14 @@ data class Stall(
             }
         }
     }
+
+    /**
+     * Checks whether [playerUuid] may sell this stall to another player.
+     *
+     * Members of a **SOLO** stall can manage it but do not own it, so only the owner may sell.
+     * Every other rule matches [canManage].
+     */
+    fun canSell(playerUuid: UUID, guildProvider: GuildProvider): Boolean =
+        (owner.type != OwnerType.SOLO || owner.id.equals(playerUuid.toString(), ignoreCase = true)) &&
+            canManage(playerUuid, guildProvider)
 }
