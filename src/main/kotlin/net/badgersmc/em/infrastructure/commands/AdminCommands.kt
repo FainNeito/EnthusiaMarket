@@ -636,7 +636,7 @@ class AdminCommands(
     @Permission("enthusiamarket.stall.offer")
     fun stallOffer(
         @Context sender: Player,
-        @Arg("stall") @Suggests("ownerStalls") stall: String,
+        @Arg("stall") @Suggests("sellableStalls") stall: String,
         @Arg("price") @Suggests("goldExamples") price: Long,
     ) {
         val msg = when (val r = sellOffers.create(StallId(stall), sender.uniqueId, price)) {

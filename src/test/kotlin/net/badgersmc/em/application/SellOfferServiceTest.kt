@@ -142,6 +142,43 @@ class SellOfferServiceTest {
         verify(exactly = 0) { offers.save(any()) }
     }
 
+    @Test fun `create by a stall member is NotAuthorised`() {
+        val member = UUID.randomUUID()
+        val offers = mockk<SellOfferRepository>(relaxed = true)
+        val stalls = mockk<StallRepository>()
+        val auctions = mockk<AuctionRepository>()
+        every { offers.findByStall(any()) } returns null
+        every { auctions.findOpenByStall(stallId) } returns null
+        every { stalls.findById(stallId) } returns ownedStall().copy(members = setOf(member))
+
+        val svc = SellOfferService(offers, stalls, auctions, mockk(relaxed = true), config(), mockk(relaxed = true), mockk<LimitResolutionService>(relaxed = true), mockk<StallOwnershipCounter>(relaxed = true), mockk<CompensationAlertService>(relaxed = true),
+            shops = mockk(relaxed = true),
+            regionMembers = mockk(relaxed = true),)
+
+        assertEquals(Result.NotAuthorised, svc.create(stallId, member, price = 500L))
+        verify(exactly = 0) { offers.save(any()) }
+        // The owner keeps the right to sell, even if also listed as a member.
+        every { stalls.findById(stallId) } returns ownedStall().copy(members = setOf(member, seller))
+        assertIs<Result.Created>(svc.create(stallId, seller, price = 500L))
+    }
+
+    @Test fun `purchase of an offer listed by a stall member is Rejected before charging`() {
+        val member = UUID.randomUUID()
+        val offers = mockk<SellOfferRepository>()
+        val stalls = mockk<StallRepository>()
+        val economy = mockk<EconomyProvider>()
+        every { offers.findByStall(stallId) } returns SellOffer(stallId, member, 1000L, Instant.now())
+        every { stalls.findById(stallId) } returns ownedStall().copy(members = setOf(member))
+
+        val svc = SellOfferService(offers, stalls, mockk(relaxed = true), economy, config(), mockk(relaxed = true), mockk<LimitResolutionService>(relaxed = true), mockk<StallOwnershipCounter>(relaxed = true), mockk<CompensationAlertService>(relaxed = true),
+            shops = mockk(relaxed = true),
+            regionMembers = mockk(relaxed = true),)
+
+        assertIs<Result.Rejected>(svc.purchase(stallId, buyer))
+        confirmVerified(economy)
+        verify(exactly = 0) { stalls.save(any()) }
+    }
+
     @Test fun `create on stall with open auction is rejected with AuctionOpen (REQ-263)`() {
         val offers = mockk<SellOfferRepository>()
         val stalls = mockk<StallRepository>()

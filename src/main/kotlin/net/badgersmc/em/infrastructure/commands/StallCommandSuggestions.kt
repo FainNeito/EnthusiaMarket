@@ -71,6 +71,11 @@ internal object StallCommandSuggestions {
             val guilds = nexus.getBean(GuildProvider::class)
             index.currentStalls().filter { it.canManage(player.uniqueId, guilds) }.map { it.id.value }
         },
+        "sellableStalls" to choices { source ->
+            val player = source.sender as? Player ?: return@choices emptyList()
+            val guilds = nexus.getBean(GuildProvider::class)
+            index.currentStalls().filter { it.canSell(player.uniqueId, guilds) }.map { it.id.value }
+        },
     )
 
     private fun players(nexus: NexusContext, index: StallAccessIndex) = mapOf(

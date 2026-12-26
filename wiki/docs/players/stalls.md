@@ -73,6 +73,8 @@ List your OWNED stall for a fixed price:
 /em stall offer <stallId> <price>
 ```
 
+Only the owner can list a personal stall. Stall members cannot sell it.
+
 Anyone can then buy it with `/em stall buy <stallId>`. Cancel with `/em stall offer cancel <stallId>`.
 
 ### Auction
