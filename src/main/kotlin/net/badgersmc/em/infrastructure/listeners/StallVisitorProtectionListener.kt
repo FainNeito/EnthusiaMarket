@@ -11,6 +11,9 @@ import net.badgersmc.em.domain.stall.StallRepository
 import net.badgersmc.em.infrastructure.worldguard.StallRegionComponentId
 import net.badgersmc.nexus.annotations.Component
 import org.bukkit.Location
+import org.bukkit.entity.FallingBlock
+import org.bukkit.event.entity.EntityChangeBlockEvent
+import org.bukkit.event.hanging.HangingPlaceEvent
 import org.bukkit.entity.Entity
 import org.bukkit.entity.ItemFrame
 import org.bukkit.entity.Player
@@ -95,12 +98,38 @@ open class StallVisitorProtectionListener(
         if (!mayModifyFrame(player, frame)) event.isCancelled = true
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onFramePlace(event: HangingPlaceEvent) {
+        val frame = event.entity as? ItemFrame ?: return
+        val player = event.player ?: return
+        if (!mayModifyFrame(player, frame)) event.isCancelled = true
+    }
+
+    // At a shared floor, the frame belongs to the cell it occupies. The
+    // support itself is never changed. Retain the support check outside stalls.
     private fun mayModifyFrame(player: Player, frame: ItemFrame): Boolean {
         val position = frame.location
         if (!mayModify(player, position)) return false
         val face = frame.attachedFace
+        if (face.modY != 0 && !locateStalls(position).isNullOrEmpty()) return true
         val support = position.clone().add(face.modX.toDouble(), face.modY.toDouble(), face.modZ.toDouble())
         return mayModify(player, support)
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onFallingBlock(event: EntityChangeBlockEvent) {
+        val falling = event.entity as? FallingBlock ?: return
+        // The same event fires at takeoff when sand is replaced by air or water.
+        if (event.to.isAir || event.to == org.bukkit.Material.WATER) return
+        if (crossesStallBoundary(falling.origin, event.block.location)) event.isCancelled = true
+    }
+
+    internal fun crossesStallBoundary(origin: Location?, destination: Location): Boolean {
+        val target = locateStalls(destination).orEmpty()
+        if (target.isEmpty()) return false
+        if (origin == null || origin.world != destination.world) return true
+        val source = locateStalls(origin).orEmpty()
+        return target.any { stall -> source.none { it.id == stall.id } }
     }
 
     private fun playerSource(entity: Entity?): Player? = when (entity) {
