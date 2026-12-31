@@ -133,4 +133,61 @@ class StallDecorationProtectionTest {
         listener.onFrameBreak(owner)
         verify(exactly = 0) { owner.isCancelled = any() }
     }
+
+    @Test fun `owner can rotate a floor frame over a different stall without editing the support`() {
+        every { stall.canManage(actorId, guilds) } returns true
+        val lower = mockk<Stall>()
+        every { lower.canManage(actorId, guilds) } returns false
+        every { regions.at(position.clone().subtract(0.0, 1.0, 0.0)) } returns listOf(lower)
+        val frame = mockk<ItemFrame> {
+            every { location } returns position
+            every { attachedFace } returns BlockFace.DOWN
+        }
+        val click = mockk<org.bukkit.event.player.PlayerInteractEntityEvent>(relaxed = true) {
+            every { player } returns actor
+            every { rightClicked } returns frame
+        }
+        listener.onEntity(click)
+        verify(exactly = 0) { click.isCancelled = any() }
+    }
+
+    @Test fun `falling blocks cannot enter a different stall or an overlap`() {
+        val above = position.clone().add(0.0, 6.0, 0.0)
+        val upper = mockk<Stall>()
+        every { upper.id } returns net.badgersmc.em.domain.stall.StallId("upper")
+        every { stall.id } returns net.badgersmc.em.domain.stall.StallId("lower")
+        every { regions.at(above) } returns listOf(upper)
+        assertTrue(listener.crossesStallBoundary(above, position))
+        assertTrue(listener.crossesStallBoundary(null, position))
+        every { regions.at(position) } returns listOf(upper, stall)
+        assertTrue(listener.crossesStallBoundary(above, position))
+        every { regions.at(position) } returns listOf(upper)
+        assertTrue(!listener.crossesStallBoundary(above, position))
+        every { regions.at(position) } returns emptyList()
+        assertTrue(!listener.crossesStallBoundary(null, position))
+    }
+
+    @Test fun `visitor cannot place on someone else's ceiling`() {
+        val frame = mockk<ItemFrame> { every { location } returns position }
+        val place = mockk<org.bukkit.event.hanging.HangingPlaceEvent>(relaxed = true) {
+            every { entity } returns frame
+            every { player } returns actor
+        }
+        listener.onFramePlace(place)
+        verify { place.isCancelled = true }
+    }
+
+    @Test fun `gravity landing is denied at a protected frame but takeoff is untouched`() {
+        val sand = mockk<org.bukkit.entity.FallingBlock> { every { origin } returns null }
+        val change = mockk<org.bukkit.event.entity.EntityChangeBlockEvent>(relaxed = true) {
+            every { entity } returns sand
+            every { block.location } returns position
+            every { to } returns org.bukkit.Material.AIR
+        }
+        listener.onFallingBlock(change)
+        verify(exactly = 0) { change.isCancelled = any() }
+        every { change.to } returns org.bukkit.Material.SAND
+        listener.onFallingBlock(change)
+        verify(exactly = 1) { change.isCancelled = true }
+    }
 }
